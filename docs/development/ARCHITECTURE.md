@@ -1,173 +1,96 @@
 # Architecture Overview
 
-This document describes the technical architecture of the Integration Blueprint custom component for Home Assistant.
+This document describes the technical architecture of the Wardrobe custom integration for Home Assistant: a catalogue
+of the clothes in a household, kept in Home Assistant's own storage, edited in a sidebar panel, and exposed as entities
+and actions. Why it is built this way: [decision records](decisions/README.md). The words used here (Item, Location,
+Move, Retire, Merge, Photo) are defined in [`CONTEXT.md`](../../CONTEXT.md).
 
 ## Directory Structure
 
 ```text
-custom_components/ha_integration_domain/
-├── __init__.py              # Integration setup and unload
-├── config_flow.py           # Config flow entry point
-├── const.py                 # Constants and configuration keys
-├── coordinator/             # Data update coordinator package
-│   ├── __init__.py          # Exports IntegrationBlueprintDataUpdateCoordinator
-│   └── base.py              # Main coordinator class
-├── data.py                  # Data classes and type definitions
-├── diagnostics.py           # Diagnostic data for troubleshooting
-├── entity/                  # Base entity package
-│   ├── __init__.py          # Exports IntegrationBlueprintEntity
-│   └── base.py              # Base entity class implementation
-├── icons.json               # Entity and service action icons
-├── manifest.json            # Integration metadata
-├── repairs.py               # Repair flows for fixing issues
-├── services.yaml            # Service action definitions (legacy filename)
-├── api/                     # External API communication
-│   ├── __init__.py
-│   └── client.py            # API client implementation
-├── config_flow_handler/     # Config flow implementation
-│   ├── __init__.py          # Package exports
-│   ├── config_flow.py       # Main config flow (user, reauth, reconfigure)
-│   ├── options_flow.py      # Options flow
-│   ├── schemas/             # probatio schemas
-│   │   ├── __init__.py      # Schema exports
-│   │   ├── config.py        # Config flow schemas
-│   │   └── options.py       # Options flow schemas
-│   └── validators/          # Input validation
-│       ├── __init__.py      # Validator exports
-│       └── credentials.py   # Credential validation
-├── service_actions/         # Service action implementations
-│   ├── __init__.py          # Registration in async_setup()
-│   └── refresh_data.py      # The refresh_data handler
-├── translations/            # Localization files
-│   └── en.json              # English translations
-└── <platform>/              # Platform-specific implementations
-    ├── __init__.py          # Platform setup and PARALLEL_UPDATES
-    └── <entity>.py          # Entity descriptions and entity class
-```
+custom_components/wardrobe/
+├── __init__.py              # Setup: actions and panel at component level; catalogue, photos, entities per entry
+├── config_flow.py           # Discovery shim; the flow lives in config_flow_handler/
+├── config_flow_handler/     # One confirm step, nothing to fill in; single_config_entry
+├── const.py                 # DOMAIN, LOGGER
+├── data.py                  # WardrobeData: the entry's runtime_data
+├── diagnostics.py           # The catalogue, owners redacted
+├── catalogue/               # The source layer, in place of api/ — nothing is fetched
+│   ├── catalogue.py         # WardrobeCatalogue: Locations, Items and their rules; notifies listeners on change
+│   ├── lists.py             # The editable lists (type, subtype, pattern, fit): add, rename, delete, Merge
+│   ├── models.py            # Frozen dataclasses and enums, with their stored form
+│   ├── naming.py            # The generated Item name
+│   ├── defaults.py          # The lists a new catalogue starts with
+│   ├── errors.py            # Refusals, each naming its translation key
+│   ├── photos.py            # Photo files: shrink with Pillow, store, download, clean up
+│   └── store.py             # Persistence through Home Assistant's Store helper
+├── coordinator/             # No polling: pushes every catalogue change to the entities
+├── entity/                  # WardrobeEntity: the one Wardrobe device, unique ID = record ID
+├── entity_utils/
+│   ├── sync.py              # Adds and removes entities as Items and Locations come and go
+│   └── photo_url.py         # The signed entity-picture address
+├── select/item.py           # One select per non-Retired Item; choosing an option Moves it
+├── sensor/location_count.py # One count sensor per Location
+├── service_actions/         # move_item (entity service), move_all; registered in async_setup()
+├── frontend/                # The panel and what it talks to
+│   ├── panel.py             # Sidebar registration and the static path of the built script
+│   ├── photo_view.py        # HTTP: upload or download a Photo, serve one to a logged-in user
+│   ├── websocket/           # wardrobe/subscribe and every item/location/list command
+│   └── wardrobe-panel.js    # Built from the repository root's frontend/ — committed, never edited
+├── icons.json, services.yaml, manifest.json
+└── translations/en.json
 
-`entity_utils/` and `utils/` are part of the permitted package set in
-[`AGENTS.md`](../../AGENTS.md) but do not exist until something needs them — an entity helper
-used by three or more entity classes, or an integration-wide utility.
+frontend/                    # The panel's TypeScript + Lit source, bundled by esbuild
+```
 
 ## Core Components
 
-### Data Update Coordinator
+### Catalogue
 
-**Directory:** `coordinator/`
+**Package:** `catalogue/`
 
-The coordinator fetches the device state once per interval and hands the same payload to every
-entity, so no entity ever calls the API itself.
+`WardrobeCatalogue` holds every Location, Item and list entry in memory and enforces the rules: unique Location names,
+a Subtype that belongs to its Type, no Move for a Retired Item, no deleting a Location or list entry that Items use.
+A refused change raises a `WardrobeCatalogueError` subclass that names its translation key and placeholders, so the
+same refusal reads the same in an action, a websocket reply and the panel.
 
-**Core functionality:**
+Every change calls the registered listeners and schedules a delayed save to `.storage/wardrobe.catalogue`. The
+catalogue knows nothing about entities or the panel.
 
-- A fixed one-hour update interval (`UPDATE_INTERVAL`), chosen by the developer rather than the user
-- Translation of API client exceptions into `ConfigEntryAuthFailed` and `UpdateFailed`
-- Raising and clearing the repair issue for the deprecated API version
+### Coordinator
 
-**Key class:** `IntegrationBlueprintDataUpdateCoordinator` (exported from `coordinator/__init__.py`)
+**Package:** `coordinator/`
 
-Retries and backoff are **not** implemented here. Home Assistant already retries `UpdateFailed`
-with exponential backoff, and failures are logged by Home Assistant, not by the coordinator.
+There is nothing to poll. `WardrobeDataUpdateCoordinator` has no update interval; it listens to the catalogue and calls
+`async_set_updated_data` on every change, so entities update the moment the catalogue does.
 
-**Design rationale:**
+### Entities
 
-The coordinator is a package rather than a single file so that transform helpers, a cache or a
-push listener can be added as separate modules once they are needed — each staying under the
-200–400 line guideline and testable on its own.
+**Packages:** `entity/`, `entity_utils/`, `select/`, `sensor/`
 
-### API Client
+Entities read the catalogue through the coordinator. `entity_utils/sync.py` keeps one entity per record: it adds
+entities for new Items and Locations and removes the registry entries of those that are gone or Retired. The rules of
+the entity model live in `.agents/instructions/wardrobe.entities.instructions.md`.
 
-**Directory:** `api/`
+### Panel
 
-Handles all communication with external APIs or devices. Implements:
+**Packages:** `frontend/` in the integration, and `frontend/` at the repository root
 
-- Async HTTP requests using `aiohttp`
-- Connection management and timeouts
-- Authentication handling
-- Error translation to custom exceptions
-
-**Key class:** `IntegrationBlueprintApiClient`
-
-### Config Flow
-
-**Directory:** `config_flow_handler/`
-
-Implements the configuration UI for adding and configuring the integration. The package
-is organized modularly to support complex flows without becoming monolithic.
-
-**Structure:**
-
-- `config_flow.py`: Main flow (user setup, reauth, reconfigure)
-- `options_flow.py`: Options flow for post-setup configuration
-- `schemas/`: probatio schemas for all forms
-- `validators/`: Validation logic separated from flow logic
-
-**Supported flows:**
-
-- Initial user setup with validation
-- Options flow for the filter replacement threshold
-- Reauthentication flow for expired credentials
-- Reconfiguration of the stored credentials
-
-A subentry flow goes in `config_flow_handler/subentry_flow.py` when the integration grows to
-need one; see `haci-config-flow`.
-
-**Key classes:**
-
-- `IntegrationBlueprintConfigFlowHandler` (main flow)
-- `IntegrationBlueprintOptionsFlow` (options)
-
-### Base Entity
-
-**Package:** `entity/`
-
-Provides common functionality for all entities in the integration:
-
-- Device information
-- Unique ID generation
-- Coordinator integration
-- Availability tracking
-
-**Key class:** `IntegrationBlueprintEntity` (in `entity/base.py`)
-
-## Platform Organization
-
-Each platform (sensor, binary_sensor, switch, etc.) follows this pattern:
-
-```text
-<platform>/
-├── __init__.py              # Platform setup: async_setup_entry()
-└── <entity_name>.py         # Individual entity implementation
-```
-
-Platform entities inherit from both:
-
-1. Home Assistant platform base (e.g., `SensorEntity`)
-2. `IntegrationBlueprintEntity` for common functionality
+The panel subscribes with `wardrobe/subscribe` and receives the whole catalogue after every change; it changes the
+catalogue only through `wardrobe/...` websocket commands and adds Photos through the HTTP view. Its source is built into
+`custom_components/wardrobe/frontend/wardrobe-panel.js`, which is committed so installing needs no build tools.
+The rules: `.agents/instructions/wardrobe.frontend.instructions.md`.
 
 ## Data Flow
 
 ```text
-┌─────────────────┐
-│  Config Entry   │ ← Created by config flow
-└────────┬────────┘
-         │
-         ▼
-┌─────────────────┐
-│   Coordinator   │ ← Fetches data from API every 5 min
-└────────┬────────┘
-         │
-         ▼
-    ┌────┴────┐
-    │  Data   │ ← Stored in coordinator.data
-    └────┬────┘
-         │
-    ┌────┴────────────────┐
-    │                     │
-    ▼                     ▼
-┌─────────┐         ┌─────────┐
-│ Sensor  │         │ Switch  │ ← Entities read from coordinator
-└─────────┘         └─────────┘
+ Panel ──websocket──┐        Actions (move_item, move_all) ──┐       Item select (select_option) ──┐
+                    ▼                                         ▼                                       ▼
+              ┌───────────────────────── WardrobeCatalogue ─────────────────────────┐
+              │ rules · in memory · listeners                                       │
+              └──────┬───────────────────────┬───────────────────────────┬──────────┘
+                     ▼                       ▼                           ▼
+             Store (delayed save)    Coordinator → entities     wardrobe/subscribe → panel
 ```
 
 ## AI Agent Context
@@ -200,40 +123,38 @@ Architectural and design decisions made during development are records in [decis
 
 ## Extension Points
 
-To add new functionality:
+### Adding a field to an Item
 
-### Adding a New Platform
+1. Add it to `Item` in `catalogue/models.py`, with its stored form; `from_dict` must accept stored data without it.
+2. Validate it in `WardrobeCatalogue._apply_item_fields` and add it to `ITEM_FIELDS`.
+3. Show it as a state attribute in `select/item.py`, with its name in `en.json`.
+4. Add it to the panel's `Item` type and the item dialog, and rebuild the bundle (`script/lint`).
 
-1. Create directory: `custom_components/ha_integration_domain/<platform>/`
-2. Implement `__init__.py` with `async_setup_entry()`
-3. Create entity classes inheriting from platform base + `IntegrationBlueprintEntity`
-4. Add platform to `PLATFORMS` in `__init__.py`
+### Adding a websocket command
 
-### Adding a New Service Action
+Add it to the matching module in `frontend/websocket/`, wrapped in `catalogue_command`, and to that module's command
+tuple; `async_register_websocket_commands` registers it.
 
-1. Create service action handler in `service_actions/<service_name>.py`
-2. Define service action in `services.yaml` (legacy filename) with schema
-3. Register service action in `__init__.py:async_setup()` (NOT `async_setup_entry`)
+## Working on the panel
 
-### Modifying Data Structure
+```bash
+npm --prefix frontend ci          # once; script/setup/bootstrap does this too
+npm --prefix frontend run watch   # rebuild on every change while Home Assistant runs
+script/lint                       # rebuilds the bundle; script/lint-check fails while it is stale
+```
 
-1. Update coordinator data type in `coordinator.py`
-2. Adjust API client response parsing in `api/client.py`
-3. Update entity property implementations to match new structure
+The panel's script address carries a hash of the bundle, which changes when the config entry loads — reload the entry
+(`script/ha reload`) or restart Home Assistant to see a rebuilt panel.
 
 ## Testing Strategy
 
-- **Unit tests:** Test individual functions and classes in isolation
-- **Integration tests:** Test coordinator with mocked API
-- **Fixtures:** Shared test fixtures in `tests/conftest.py`
-
-Tests mirror the source structure under `tests/`.
+- **Catalogue:** unit tests in `tests/catalogue/` with a mocked Store, and Photo processing against real files.
+- **Integration:** entities, actions, websocket commands, HTTP views and panel registration against a real Home
+  Assistant test instance (`init_integration` in `tests/conftest.py`).
+- **Panel:** type-checked by `tsc`; no automated UI tests.
 
 ## Dependencies
 
-Core dependencies (see `manifest.json`):
-
-- `aiohttp` - Async HTTP client
-- Home Assistant 2025.7.0+ - Platform requirements
-
-Development dependencies (see `requirements_dev.txt`, `requirements_test.txt`).
+- `Pillow` (pinned to Home Assistant's own version) — shrinking Photos
+- Home Assistant's `http`, `websocket_api` and `panel_custom` components
+- Panel build: `lit`, `typescript`, `esbuild` (see `frontend/package.json`)

@@ -1,195 +1,91 @@
-# Getting Started with Integration Blueprint
+# Getting Started with Wardrobe
 
-This guide will help you install and set up the Integration Blueprint custom integration for Home Assistant.
+Wardrobe keeps a catalogue of the clothes in your home: what each piece is, what it looks like, and where it is right
+now. You browse and edit it on a **Wardrobe** page in Home Assistant's sidebar.
 
 ## Prerequisites
 
-- Home Assistant 2026.11.0 or newer
-- Network connectivity to [external service/device]
+- Home Assistant 2026.11 or newer
+- Nothing else: Wardrobe talks to no device or online service
 
 ## Installation
 
 ### Via the Marketplace (recommended)
 
-1. Go to **Settings** → **Marketplace**
-2. Add this repository as a custom repository: `https://github.com/jpawlowski/ha-integration-blueprint`, category "Integration". The Marketplace asks you to connect a GitHub account for repositories outside its catalog.
-3. Open "Integration Blueprint" and click "Download"
+1. In Home Assistant, go to **Settings** → **Marketplace**.
+2. Find **Wardrobe** (or add this repository, `antonynaumovic/ha-wardrobe`) and select **Download**.
 
-A restart is not needed for the first installation; updates and removal ask for one.
-
-### Via HACS (only if this integration supports Home Assistant before 2026.11)
-
-1. Open HACS in your Home Assistant instance
-2. Click the three dots in the top right corner
-3. Select "Custom repositories"
-4. Add this repository URL: `https://github.com/jpawlowski/ha-integration-blueprint`
-5. Set category to "Integration"
-6. Click "Add"
-7. Find "Integration Blueprint" in the list and click "Download"
-8. Restart Home Assistant
+It loads straight away, without a restart.
 
 ### Manual Installation
 
-1. Download the latest release from the [releases page](https://github.com/jpawlowski/ha-integration-blueprint/releases)
-2. Extract the `ha_integration_domain` folder from the archive
-3. Copy it to `custom_components/ha_integration_domain/` in your Home Assistant configuration directory
-4. Restart Home Assistant
+1. Download the `custom_components/wardrobe/` folder from this repository.
+2. Copy it into the `custom_components/` folder of your Home Assistant configuration.
+3. Restart Home Assistant.
 
 ## Initial Setup
 
-After installation, add the integration:
+1. Go to **Settings** → **Devices & Services** → **Add Integration**.
+2. Search for **Wardrobe** and confirm. There is nothing to fill in.
 
-1. Go to **Settings** → **Devices & Services**
-2. Click **+ Add Integration**
-3. Search for "Integration Blueprint"
-4. Follow the configuration steps:
+**Wardrobe** now appears in the sidebar for everyone who can log in. One Home Assistant holds one catalogue, so the
+integration can be added only once.
 
-### Step 1: Connection Information
+## Your First Clothes
 
-Enter the required connection details:
+### 1. Add locations
 
-- **Host/IP Address:** The hostname or IP address of your device/service
-- **API Key/Token:** Your authentication credentials (if applicable)
-- **Port:** Connection port (default: 8080)
+Open **Wardrobe** → **Locations** → **Add location**. A location is anywhere clothes can be:
 
-Click **Submit** to test the connection.
+| Kind     | For example                           |
+| -------- | ------------------------------------- |
+| Wardrobe | the bedroom wardrobe, a coat rack     |
+| Drawer   | a chest of drawers, a sock drawer     |
+| Shelf    | a shelf in a cupboard                 |
+| Laundry  | the laundry basket, the washing line  |
+| Away     | lent to someone, packed in a suitcase |
+| Other    | anywhere else                         |
 
-### Step 2: Configuration Options
+Names must be unique, because automations and the entities refer to locations by name. You can also give a location
+the Home Assistant area it is in.
 
-Configure optional settings:
+### 2. Add items
 
-- **Name:** Friendly name for this integration instance
+On the **Items** tab, select **Add item**. Only a **type** and a **main colour** are needed:
 
-Click **Submit** to complete setup.
+- **Name** — leave it empty and one is made from the colour, pattern and type, such as "Navy striped Oxford".
+- **Type** and **Subtype** — Shirt › Oxford, Trousers › Jeans. Each subtype belongs to one type.
+- **Main colour** and **Accent colours** — from a fixed palette of 22 colours.
+- **Pattern**, **Fit**, **Size** and **Owner** — all optional. The owner is one of the people set up in Home Assistant.
+- **Photo** — select **Add photo** to upload one (on a phone this can open the camera), paste a picture into the
+  dialog, or type a web address and select **Fetch**.
+- **Location** — where it is now.
+
+### 3. Move, retire and tidy up
+
+- **Move** an item with the location picker on its card, or by editing it.
+- **Retire** an item you no longer wear: it leaves its location and its entity, but keeps its details and photo. Find
+  it again by choosing **Retired** in the location filter, and bring it back by picking a location and saving.
+- **Delete** only an item added by mistake: it cannot be undone.
+- On the **Lists** tab, add, rename or merge types, subtypes, patterns and fits. An entry that items use cannot be
+  deleted; merge it into another one instead, which changes every item that used it.
 
 ## What Gets Created
 
-After successful setup, the integration creates:
+- **One device**, Wardrobe, that every entity belongs to.
+- **One `select` entity per item that is not retired**, such as `select.wardrobe_navy_striped_oxford`. Its value is the
+  item's location; choosing another location moves the item. Its picture is the item's photo.
+- **One `sensor` per location**, such as `sensor.wardrobe_laundry`, counting the items in it.
 
-### Devices
-
-- **Device Name:** Main device representing your connected service/hardware
-  - Model information
-  - Software version
-  - Configuration URL (link to device web interface)
-
-### Entities
-
-The following entities are automatically created:
-
-#### Sensors
-
-- `sensor.<device_name>_<sensor_name>` - Descriptive sensor measurements
-- More sensors as applicable to your setup
-
-#### Binary Sensors
-
-- `binary_sensor.<device_name>_<sensor_name>` - On/off status indicators
-
-#### Switches
-
-- `switch.<device_name>_<switch_name>` - Controllable on/off switches
-
-#### Other Platforms
-
-Additional entities may be created depending on your device capabilities.
-
-## First Steps
-
-### Dashboard Cards
-
-Add entities to your dashboard:
-
-1. Go to your dashboard
-2. Click **Edit Dashboard** → **Add Card**
-3. Choose card type (e.g., "Entities", "Glance")
-4. Select entities from "Integration Blueprint"
-
-Example entities card:
-
-```yaml
-type: entities
-title: Integration Blueprint
-entities:
-  - sensor.device_name_sensor
-  - binary_sensor.device_name_connectivity
-  - switch.device_name_switch
-```
-
-### Automations
-
-Use the integration in automations:
-
-**Example - Trigger on sensor change:**
-
-```yaml
-automation:
-  - alias: "React to sensor value"
-    trigger:
-      - trigger: state
-        entity_id: sensor.device_name_sensor
-    action:
-      - action: notify.notify
-        data:
-          message: "Sensor changed to {{ trigger.to_state.state }}"
-```
-
-**Example - Control switch based on time:**
-
-```yaml
-automation:
-  - alias: "Turn on in morning"
-    trigger:
-      - trigger: time
-        at: "07:00:00"
-    action:
-      - action: switch.turn_on
-        target:
-          entity_id: switch.device_name_switch
-```
-
-## Troubleshooting
-
-### Connection Failed
-
-If setup fails with connection errors:
-
-1. Verify the host/IP address is correct and reachable
-2. Check that the API key/token is valid
-3. Ensure no firewall is blocking the connection
-4. Check Home Assistant logs for detailed error messages
-
-### Entities Not Updating
-
-If entities show "Unavailable" or don't update:
-
-1. Check that the device/service is online
-2. Verify API credentials haven't expired
-3. Review logs: **Settings** → **System** → **Logs**
-4. Try reloading the integration
-
-### Debug Logging
-
-Enable debug logging to troubleshoot issues:
-
-```yaml
-logger:
-  default: warning
-  logs:
-    custom_components.ha_integration_domain: debug
-```
-
-Add this to `configuration.yaml`, restart, and reproduce the issue. Check logs for detailed information.
+Details of every entity, attribute and action: [Configuration Reference](CONFIGURATION.md).
 
 ## Next Steps
 
-- See [CONFIGURATION.md](./CONFIGURATION.md) for detailed configuration options
-- See [EXAMPLES.md](./EXAMPLES.md) for more automation examples
-- Report issues at [GitHub Issues](https://github.com/jpawlowski/ha-integration-blueprint/issues)
+- [Configuration Reference](CONFIGURATION.md) — entities, attributes, actions, photos and backups
+- [Examples](EXAMPLES.md) — automations and dashboard cards
 
 ## Support
 
-For help and discussion:
-
-- [GitHub Discussions](https://github.com/jpawlowski/ha-integration-blueprint/discussions)
-- [Home Assistant Community Forum](https://community.home-assistant.io/)
+If something does not work as described, please [open an issue](https://github.com/antonynaumovic/ha-wardrobe/issues)
+and attach the integration's diagnostics (**Settings** → **Devices & Services** → **Wardrobe** → ⋮ → **Download
+diagnostics**).
