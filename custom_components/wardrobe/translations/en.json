@@ -1,0 +1,123 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Start a catalogue of the clothes in your home. There is nothing to fill in: you add your clothes and where they are kept afterwards, from the Wardrobe page in the sidebar."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Wardrobe is already set up. One catalogue holds the clothes of the whole household."
+    }
+  },
+  "entity": {
+    "select": {
+      "item": {
+        "state_attributes": {
+          "type": {
+            "name": "Type"
+          },
+          "subtype": {
+            "name": "Subtype"
+          },
+          "main_colour": {
+            "name": "Main colour"
+          },
+          "accent_colours": {
+            "name": "Accent colours"
+          },
+          "pattern": {
+            "name": "Pattern"
+          },
+          "fit": {
+            "name": "Fit"
+          },
+          "size": {
+            "name": "Size"
+          },
+          "owner": {
+            "name": "Owner"
+          },
+          "last_moved": {
+            "name": "Last moved"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "location_count": {
+        "unit_of_measurement": "items",
+        "state_attributes": {
+          "kind": {
+            "name": "Kind",
+            "state": {
+              "away": "Away",
+              "drawer": "Drawer",
+              "laundry": "Laundry",
+              "other": "Other",
+              "shelf": "Shelf",
+              "wardrobe": "Wardrobe"
+            }
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "catalogue_error": {
+      "message": "The wardrobe catalogue refused this change."
+    },
+    "in_use": {
+      "message": "{name} is still used by {count} items. Move them elsewhere, or merge it into another entry, first."
+    },
+    "invalid_value": {
+      "message": "{value} is not a valid {field}."
+    },
+    "invalid_photo": {
+      "message": "That picture can't be used as a photo ({reason})."
+    },
+    "item_retired": {
+      "message": "{name} is retired. Bring it back before moving it."
+    },
+    "name_taken": {
+      "message": "The name {name} is already taken."
+    },
+    "not_loaded": {
+      "message": "Wardrobe is not set up, or not loaded right now."
+    },
+    "not_found": {
+      "message": "There is no {kind} with the ID {id} in the wardrobe."
+    },
+    "photo_download_failed": {
+      "message": "The photo at {url} could not be downloaded ({reason})."
+    },
+    "unknown_location": {
+      "message": "There is no location called {name} in the wardrobe."
+    }
+  },
+  "services": {
+    "move_item": {
+      "name": "Move item",
+      "description": "Moves one or more clothing items to another location.",
+      "fields": {
+        "location": {
+          "name": "Location",
+          "description": "The name of the location to move the items to."
+        }
+      }
+    },
+    "move_all": {
+      "name": "Move everything",
+      "description": "Moves every clothing item in one location to another, such as everything in the laundry back to a wardrobe.",
+      "fields": {
+        "from_location": {
+          "name": "From location",
+          "description": "The name of the location to empty."
+        },
+        "to_location": {
+          "name": "To location",
+          "description": "The name of the location the items go to."
+        }
+      }
+    }
+  }
+}

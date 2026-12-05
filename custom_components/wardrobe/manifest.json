@@ -1,0 +1,22 @@
+{
+  "domain": "wardrobe",
+  "name": "Wardrobe",
+  "codeowners": [
+    "@antonynaumovic"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "http",
+    "panel_custom",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/antonynaumovic/ha-wardrobe",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/antonynaumovic/ha-wardrobe/issues",
+  "requirements": [
+    "Pillow==13.0.0"
+  ],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

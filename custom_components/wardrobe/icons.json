@@ -1,0 +1,22 @@
+{
+  "entity": {
+    "select": {
+      "item": {
+        "default": "mdi:hanger"
+      }
+    },
+    "sensor": {
+      "location_count": {
+        "default": "mdi:dresser"
+      }
+    }
+  },
+  "services": {
+    "move_all": {
+      "service": "mdi:swap-horizontal"
+    },
+    "move_item": {
+      "service": "mdi:hanger"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "wardrobe-panel",
+  "version": "0.0.0",
+  "description": "The Wardrobe sidebar panel; built into custom_components/wardrobe/frontend/",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && node build.mjs",
+    "check": "tsc --noEmit",
+    "watch": "node build.mjs --watch"
+  },
+  "dependencies": {
+    "lit": "3.3.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2"
+  }
+}
