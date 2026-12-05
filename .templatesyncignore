@@ -92,6 +92,9 @@ CLAUDE.md
 #
 # See .agents/skills/README.md → "Customizing in your own repository".
 
+# One-time skill, retired once the integration was scaffolded; without this entry the sync would bring it back.
+.agents/skills/blueprint-scaffold/
+
 # ── Project governance ────────────────────────────────────────
 # Shipped once with the blueprint, then owned by the integration maintainer.
 # Template sync must not silently change contribution or AI policies.
