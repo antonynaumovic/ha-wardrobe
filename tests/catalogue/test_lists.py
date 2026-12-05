@@ -21,12 +21,14 @@ pytestmark = pytest.mark.unit
 def test_starts_with_the_default_lists(
     catalogue: WardrobeCatalogue, entry_named: Callable[[WardrobeCatalogue, ListKind, str], ListEntry]
 ) -> None:
-    """A new catalogue has Types, Subtypes under them, Patterns and Fits."""
+    """A new catalogue has Types, Subtypes under them, Patterns, Fits and Materials, and no Brands."""
     shirt = entry_named(catalogue, ListKind.TYPE, "Shirt")
 
     assert entry_named(catalogue, ListKind.SUBTYPE, "Oxford").parent_id == shirt.id
     assert entry_named(catalogue, ListKind.FIT, "Oversized")
     assert entry_named(catalogue, ListKind.PATTERN, "Striped")
+    assert entry_named(catalogue, ListKind.MATERIAL, "Cotton")
+    assert not catalogue.list_entries(ListKind.BRAND)
 
 
 def test_subtype_needs_a_type(
@@ -150,3 +152,19 @@ def test_merge_type_carries_its_subtypes(
     assert catalogue.items[oxford_item.id].type_id == t_shirt.id
     assert catalogue.items[vest_item.id].subtype_id == t_shirt_vest.id
     assert shirt_vest.id not in catalogue.list_entries(ListKind.SUBTYPE)
+
+
+def test_merge_brand(
+    catalogue: WardrobeCatalogue,
+    wardrobe: Location,
+    shirt_fields: Callable[..., dict[str, Any]],
+) -> None:
+    """Merging a misspelt Brand into the right one moves its Items over and removes it."""
+    misspelt = catalogue.add_list_entry(ListKind.BRAND, "Uniqulo")
+    right = catalogue.add_list_entry(ListKind.BRAND, "Uniqlo")
+    item = catalogue.add_item(wardrobe.id, shirt_fields(catalogue, brand_id=misspelt.id))
+
+    assert catalogue.merge_list_entry(ListKind.BRAND, misspelt.id, right.id) == 1
+
+    assert catalogue.items[item.id].brand_id == right.id
+    assert misspelt.id not in catalogue.list_entries(ListKind.BRAND)

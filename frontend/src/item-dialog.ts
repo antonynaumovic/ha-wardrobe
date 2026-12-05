@@ -3,6 +3,7 @@
 import { css, html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
 
+import { define } from "./define";
 import { COLOUR_SWATCHES, formatDate, label } from "./format";
 import { sharedStyles } from "./styles";
 import type { Item, ItemFields } from "./types";
@@ -20,6 +21,8 @@ const EMPTY: Draft = {
   accent_colours: [],
   pattern_id: null,
   fit_id: null,
+  material_id: null,
+  brand_id: null,
   size: null,
   photo: null,
   location_id: "",
@@ -34,6 +37,8 @@ const FIELDS: (keyof ItemFields)[] = [
   "accent_colours",
   "pattern_id",
   "fit_id",
+  "material_id",
+  "brand_id",
   "size",
   "photo",
 ];
@@ -348,6 +353,16 @@ export class WardrobeItemDialog extends WardrobeView {
             </div>
             <div class="pair">
               <label class="field">
+                Material
+                ${this.optionalSelect(draft.material_id, byName(lists.material), (value) => this.set("material_id", value))}
+              </label>
+              <label class="field">
+                Brand
+                ${this.optionalSelect(draft.brand_id, byName(lists.brand), (value) => this.set("brand_id", value))}
+              </label>
+            </div>
+            <div class="pair">
+              <label class="field">
                 Size
                 <input
                   .value=${draft.size ?? ""}
@@ -525,4 +540,4 @@ export class WardrobeItemDialog extends WardrobeView {
   ];
 }
 
-customElements.define("wardrobe-item-dialog", WardrobeItemDialog);
+define("wardrobe-item-dialog", WardrobeItemDialog);

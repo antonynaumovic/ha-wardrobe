@@ -54,7 +54,9 @@ class Colour(StrEnum):
 class ListKind(StrEnum):
     """The editable lists. A Subtype belongs to exactly one Type."""
 
+    BRAND = "brand"
     FIT = "fit"
+    MATERIAL = "material"
     PATTERN = "pattern"
     SUBTYPE = "subtype"
     TYPE = "type"
@@ -112,6 +114,8 @@ class Item:
     accent_colours: tuple[Colour, ...] = ()
     pattern_id: str | None = None
     fit_id: str | None = None
+    brand_id: str | None = None
+    material_id: str | None = None
     size: str | None = None
     photo: str | None = None
 
@@ -129,7 +133,9 @@ class Item:
 
         """
         return {
+            ListKind.BRAND: self.brand_id,
             ListKind.FIT: self.fit_id,
+            ListKind.MATERIAL: self.material_id,
             ListKind.PATTERN: self.pattern_id,
             ListKind.SUBTYPE: self.subtype_id,
             ListKind.TYPE: self.type_id,
@@ -147,6 +153,8 @@ class Item:
             "accent_colours": [colour.value for colour in self.accent_colours],
             "pattern_id": self.pattern_id,
             "fit_id": self.fit_id,
+            "brand_id": self.brand_id,
+            "material_id": self.material_id,
             "size": self.size,
             "photo": self.photo,
             "location_id": self.location_id,
@@ -169,6 +177,8 @@ class Item:
             accent_colours=tuple(Colour(colour) for colour in data.get("accent_colours", [])),
             pattern_id=data.get("pattern_id"),
             fit_id=data.get("fit_id"),
+            brand_id=data.get("brand_id"),
+            material_id=data.get("material_id"),
             size=data.get("size"),
             photo=data.get("photo"),
             location_id=data.get("location_id"),

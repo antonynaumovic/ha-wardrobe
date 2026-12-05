@@ -1,20 +1,30 @@
-// The editable lists: Types with their Subtypes, Patterns and Fits. Add, rename, Merge, and delete an unused entry.
+// The editable lists: Types with their Subtypes, Patterns, Fits, Materials and Brands. Add, rename, Merge, delete.
 
 import { css, html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
 
+import { define } from "./define";
 import { sharedStyles } from "./styles";
 import type { ListEntry, ListKind } from "./types";
 import { WardrobeView, byName } from "./view-base";
 
-const FIELD: Record<ListKind, "type_id" | "subtype_id" | "pattern_id" | "fit_id"> = {
+const FIELD: Record<ListKind, `${ListKind}_id`> = {
   type: "type_id",
   subtype: "subtype_id",
   pattern: "pattern_id",
   fit: "fit_id",
+  material: "material_id",
+  brand: "brand_id",
 };
 
-const NOUN: Record<ListKind, string> = { type: "type", subtype: "subtype", pattern: "pattern", fit: "fit" };
+const NOUN: Record<ListKind, string> = {
+  type: "type",
+  subtype: "subtype",
+  pattern: "pattern",
+  fit: "fit",
+  material: "material",
+  brand: "brand",
+};
 
 /** Which entry is being renamed, or which list (and Type, for a Subtype) is getting a new one. */
 interface Editing {
@@ -158,7 +168,7 @@ export class WardrobeListsView extends WardrobeView {
     </section>`;
   }
 
-  private renderFlat(kind: "pattern" | "fit", title: string) {
+  private renderFlat(kind: Exclude<ListKind, "type" | "subtype">, title: string) {
     const entries = byName(this.catalogue.lists[kind]);
     return html`<section class="card">
       <h3>${title}</h3>
@@ -172,7 +182,10 @@ export class WardrobeListsView extends WardrobeView {
   protected override render() {
     return html`<div class="columns">
       ${this.renderTypes()}
-      <div class="stack">${this.renderFlat("pattern", "Patterns")} ${this.renderFlat("fit", "Fits")}</div>
+      <div class="stack">
+        ${this.renderFlat("pattern", "Patterns")} ${this.renderFlat("fit", "Fits")}
+        ${this.renderFlat("material", "Materials")} ${this.renderFlat("brand", "Brands")}
+      </div>
     </div>`;
   }
 
@@ -257,4 +270,4 @@ export class WardrobeListsView extends WardrobeView {
   ];
 }
 
-customElements.define("wardrobe-lists-view", WardrobeListsView);
+define("wardrobe-lists-view", WardrobeListsView);

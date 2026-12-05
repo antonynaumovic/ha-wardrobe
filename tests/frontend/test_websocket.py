@@ -72,7 +72,7 @@ async def test_subscribe_sends_the_catalogue_and_every_change(client: Client, ca
     [item] = first["items"]
     assert item["display_name"] == "Navy striped Oxford"
     assert item["retired"] is False
-    assert {"fit", "pattern", "subtype", "type"} == set(first["lists"])
+    assert {"brand", "fit", "material", "pattern", "subtype", "type"} == set(first["lists"])
     assert "navy" in first["colours"]
     assert "laundry" in first["location_kinds"]
 
@@ -210,7 +210,7 @@ async def test_deleting_a_location_in_use_is_refused(client: Client, catalogue: 
     ("command", "fields"),
     [
         ("wardrobe/item/update", {"item_id": "x", "changes": {"location_id": "y"}}),
-        ("wardrobe/list/add", {"list": "brand", "name": "Acme"}),
+        ("wardrobe/list/add", {"list": "season", "name": "Winter"}),
         ("wardrobe/item/move", {"item_id": "x"}),
     ],
     ids=["field_an_item_does_not_have", "unknown_list", "missing_field"],

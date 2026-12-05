@@ -17,7 +17,7 @@ custom_components/wardrobe/
 ├── diagnostics.py           # The catalogue, personal text redacted
 ├── catalogue/               # The source layer, in place of api/ — nothing is fetched
 │   ├── catalogue.py         # WardrobeCatalogue: Locations, Items and their rules; notifies listeners on change
-│   ├── lists.py             # The editable lists (type, subtype, pattern, fit): add, rename, delete, Merge
+│   ├── lists.py             # The editable lists (type, subtype, pattern, fit, material, brand): add, rename, delete, Merge
 │   ├── models.py            # Frozen dataclasses and enums, with their stored form
 │   ├── naming.py            # The generated Item name
 │   ├── defaults.py          # The lists a new catalogue starts with

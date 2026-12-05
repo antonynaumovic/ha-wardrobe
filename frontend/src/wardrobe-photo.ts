@@ -2,6 +2,7 @@
 
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 
+import { define } from "./define";
 import type { WardrobeApi } from "./api";
 import { COLOUR_SWATCHES } from "./format";
 
@@ -112,4 +113,4 @@ export class WardrobePhoto extends LitElement {
   `;
 }
 
-customElements.define("wardrobe-photo", WardrobePhoto);
+define("wardrobe-photo", WardrobePhoto);

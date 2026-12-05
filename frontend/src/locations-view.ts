@@ -3,6 +3,7 @@
 import { css, html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
 
+import { define } from "./define";
 import { label } from "./format";
 import { sharedStyles } from "./styles";
 import type { Location } from "./types";
@@ -228,4 +229,4 @@ export class WardrobeLocationsView extends WardrobeView {
   ];
 }
 
-customElements.define("wardrobe-locations-view", WardrobeLocationsView);
+define("wardrobe-locations-view", WardrobeLocationsView);

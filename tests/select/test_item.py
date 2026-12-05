@@ -32,6 +32,8 @@ async def test_item_select_shows_the_item(hass: HomeAssistant, init_integration:
     assert state.attributes["main_colour"] == "navy"
     assert state.attributes["accent_colours"] == ["white"]
     assert state.attributes["pattern"] == "Striped"
+    assert state.attributes["material"] == "Cotton"
+    assert state.attributes["brand"] == "Uniqlo"
     assert state.attributes["size"] == "M"
 
 

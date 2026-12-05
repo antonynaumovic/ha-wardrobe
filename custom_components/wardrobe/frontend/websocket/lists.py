@@ -1,4 +1,4 @@
-"""The commands for the editable lists (Types, Subtypes, Patterns, Fits): add, rename, delete an unused entry, Merge."""
+"""The commands for the editable lists (Types, Subtypes, Patterns, Fits, Materials, Brands): add, rename, delete an unused entry, Merge."""
 
 from typing import Any
 

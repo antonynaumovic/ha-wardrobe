@@ -25,8 +25,10 @@ from .store import WardrobeCatalogueStore
 ITEM_FIELDS = frozenset(
     {
         "accent_colours",
+        "brand_id",
         "fit_id",
         "main_colour",
+        "material_id",
         "name",
         "owner",
         "pattern_id",
@@ -108,6 +110,9 @@ class WardrobeCatalogue(WardrobeLists):
         self._lists = {
             kind: {raw["id"]: ListEntry.from_dict(raw) for raw in stored_lists.get(kind.value, [])} for kind in ListKind
         }
+        if missing := [kind for kind in ListKind if kind.value not in stored_lists]:
+            self._lists.update(build_default_lists(missing))
+            self._store.async_schedule_save(self.as_dict)
         self._items = {raw["id"]: Item.from_dict(raw) for raw in data.get("items", [])}
         self._photos_in_use = {item.photo for item in self._items.values() if item.photo}
         self._unused_photos = {

@@ -24,9 +24,9 @@ export interface HomeAssistant {
   areas?: Record<string, HassArea>;
 }
 
-export type ListKind = "type" | "subtype" | "pattern" | "fit";
+export type ListKind = "type" | "subtype" | "pattern" | "fit" | "material" | "brand";
 
-export const LIST_KINDS: readonly ListKind[] = ["type", "subtype", "pattern", "fit"];
+export const LIST_KINDS: readonly ListKind[] = ["type", "subtype", "pattern", "fit", "material", "brand"];
 
 export interface Location {
   id: string;
@@ -52,6 +52,8 @@ export interface Item {
   accent_colours: string[];
   pattern_id: string | null;
   fit_id: string | null;
+  material_id: string | null;
+  brand_id: string | null;
   size: string | null;
   photo: string | null;
   location_id: string | null;
@@ -71,6 +73,8 @@ export type ItemFields = Partial<
     | "accent_colours"
     | "pattern_id"
     | "fit_id"
+    | "material_id"
+    | "brand_id"
     | "size"
     | "photo"
   >

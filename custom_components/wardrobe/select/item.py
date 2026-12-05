@@ -92,6 +92,8 @@ class WardrobeItemSelect(SelectEntity, WardrobeEntity):
             "accent_colours": [colour.value for colour in item.accent_colours],
             "pattern": entry_name(ListKind.PATTERN),
             "fit": entry_name(ListKind.FIT),
+            "material": entry_name(ListKind.MATERIAL),
+            "brand": entry_name(ListKind.BRAND),
             "size": item.size,
             "owner": item.owner,
             "last_moved": item.last_moved.isoformat(),

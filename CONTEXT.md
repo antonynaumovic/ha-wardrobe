@@ -44,6 +44,15 @@ _Avoid_: Print, design
 How an Item is cut to sit on the body: skinny, slim, regular, relaxed, oversized and so on. Optional.
 _Avoid_: Cut, style
 
+**Material**:
+What an Item is mainly made of: cotton, wool, denim, leather and so on. One per Item, the main one for a blend.
+Optional.
+_Avoid_: Fabric, composition
+
+**Brand**:
+Who made an Item. The list starts empty and grows as Items are added. Optional.
+_Avoid_: Label, maker, designer
+
 **Size**:
 The size as written on the label, in whatever system that label uses. Optional.
 
@@ -57,7 +66,7 @@ Location.
 _Avoid_: Deleted, archived, removed
 
 **Merge**:
-Replacing one Type, Subtype, Pattern or Fit with another on every Item that uses it, then removing the first. The
+Replacing one Type, Subtype, Pattern, Fit, Material or Brand with another on every Item that uses it, then removing the first. The
 way to get rid of an entry that Items still use.
 _Avoid_: Combine, replace
 

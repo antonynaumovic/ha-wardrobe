@@ -24,11 +24,11 @@ Keep track of every piece of clothing in your home, and where it is right now, f
 - **Locations** such as wardrobes, drawers, shelves, the laundry, or "away" for clothes you have lent or packed.
   Moving a piece of clothing is one click.
 - **Details for each item:** type and subtype (Trousers › Jeans), owner, a main colour and accent colours, pattern,
-  fit, size, and a photo.
+  fit, material, brand, size, and a photo.
 - **Photos** by upload, by pasting a picture, or from a web address. They are shrunk, kept in your Home Assistant
   config folder (so normal backups include them), and only shown to people who are logged in.
 - **Retire** clothes you no longer wear: they leave their location but keep their details, and you can bring them back.
-- **Your own lists** of types, subtypes, patterns and fits, starting from sensible defaults. An entry in use cannot be
+- **Your own lists** of types, subtypes, patterns, fits, materials and brands, starting from sensible defaults. An entry in use cannot be
   deleted, but it can be merged into another.
 - **Entities and actions** for dashboards and automations: each piece of clothing is a `select` whose value is its
   location, and each location has a count sensor.
