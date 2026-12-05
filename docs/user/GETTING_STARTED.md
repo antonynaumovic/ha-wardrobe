@@ -58,7 +58,9 @@ On the **Items** tab, select **Add item**. Only a **type** and a **main colour**
 - **Main colour** and **Accent colours** — from a fixed palette of 22 colours.
 - **Pattern**, **Fit**, **Material**, **Brand**, **Size** and **Owner** — all optional. The owner is one of the people set up in Home Assistant.
 - **Photo** — select **Add photo** to upload one (on a phone this can open the camera), paste a picture into the
-  dialog, or type a web address and select **Fetch**.
+  dialog, or type a web address and select **Fetch**. To use the maker's own product photo, fill in the item's
+  details first and select **Search the web**: an image search for them, such as "Uniqlo navy striped cotton Oxford
+  shirt", opens in a new tab. Copy the picture or its address there and paste it into the dialog.
 - **Location** — where it is now.
 
 ### 3. Move, retire and tidy up
