@@ -7,7 +7,10 @@ How to write one: the `blueprint-decisions` skill, `references/decision-records.
 
 ## In force
 
-None yet.
+| Record                                                                              | Decision                                                             | Rule                                                     |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------- |
+| [20261205-select-entity-per-item](20261205-select-entity-per-item.md)               | One `select` entity per Item, its value the Item's Location          | `.agents/instructions/wardrobe.entities.instructions.md` |
+| [20261205-integration-with-custom-panel](20261205-integration-with-custom-panel.md) | Build a custom integration with its own sidebar panel, not an add-on | `.agents/instructions/wardrobe.frontend.instructions.md` |
 
 ## History
 
