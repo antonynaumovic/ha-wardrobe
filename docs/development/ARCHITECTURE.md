@@ -14,7 +14,7 @@ custom_components/wardrobe/
 ├── config_flow_handler/     # One confirm step, nothing to fill in; single_config_entry
 ├── const.py                 # DOMAIN, LOGGER
 ├── data.py                  # WardrobeData: the entry's runtime_data
-├── diagnostics.py           # The catalogue, owners redacted
+├── diagnostics.py           # The catalogue, personal text redacted
 ├── catalogue/               # The source layer, in place of api/ — nothing is fetched
 │   ├── catalogue.py         # WardrobeCatalogue: Locations, Items and their rules; notifies listeners on change
 │   ├── lists.py             # The editable lists (type, subtype, pattern, fit): add, rename, delete, Merge
@@ -22,7 +22,7 @@ custom_components/wardrobe/
 │   ├── naming.py            # The generated Item name
 │   ├── defaults.py          # The lists a new catalogue starts with
 │   ├── errors.py            # Refusals, each naming its translation key
-│   ├── photos.py            # Photo files: shrink with Pillow, store, download, clean up
+│   ├── photos.py            # Photo files: shrink with Pillow, store, download, delete
 │   └── store.py             # Persistence through Home Assistant's Store helper
 ├── coordinator/             # No polling: pushes every catalogue change to the entities
 ├── entity/                  # WardrobeEntity: the one Wardrobe device, unique ID = record ID

@@ -1,5 +1,6 @@
 """Shared fixtures for the wardrobe tests."""
 
+import asyncio
 from collections.abc import Generator
 import io
 import logging
@@ -8,8 +9,9 @@ from pathlib import Path
 from PIL import Image
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.wardrobe.catalogue import ListKind, WardrobeCatalogue
+from custom_components.wardrobe.catalogue import ListKind, WardrobeCatalogue, photos as photos_module
 from custom_components.wardrobe.const import DOMAIN
 from homeassistant.core import HomeAssistant
 
@@ -45,6 +47,15 @@ def photo_directory(hass: HomeAssistant, tmp_path: Path) -> Path:
     """
     hass.config.config_dir = str(tmp_path)
     return tmp_path / DOMAIN / "photos"
+
+
+@pytest.fixture
+def download_mock(aioclient_mock: AiohttpClientMocker, monkeypatch: pytest.MonkeyPatch) -> AiohttpClientMocker:
+    """Answer Photo downloads from the mock, as they do not use Home Assistant's own session."""
+    monkeypatch.setattr(
+        photos_module, "create_download_session", lambda: aioclient_mock.create_session(asyncio.get_running_loop())
+    )
+    return aioclient_mock
 
 
 @pytest.fixture

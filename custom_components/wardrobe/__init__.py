@@ -5,16 +5,19 @@ For more details about this integration, please refer to:
 https://github.com/antonynaumovic/ha-wardrobe
 """
 
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 from homeassistant.const import Platform
+from homeassistant.core import Event, callback
 import homeassistant.helpers.config_validation as cv
-from homeassistant.helpers.debounce import Debouncer
-from homeassistant.loader import async_get_loaded_integration
+from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.entity_registry import EVENT_ENTITY_REGISTRY_UPDATED, EventEntityRegistryUpdatedData
+from homeassistant.helpers.event import async_track_time_interval
 
 from .catalogue import WardrobeCatalogue, WardrobeCatalogueStore
 from .catalogue.photos import WardrobePhotos
-from .const import DOMAIN, LOGGER
+from .const import DOMAIN, SIGNAL_CATALOGUE
 from .coordinator import WardrobeDataUpdateCoordinator
 from .data import WardrobeData
 from .frontend import async_add_panel, async_register_frontend, async_remove_panel
@@ -29,7 +32,7 @@ PLATFORMS: list[Platform] = [Platform.SELECT, Platform.SENSOR]
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
-PHOTO_CLEANUP_COOLDOWN = 60
+PHOTO_CLEANUP_INTERVAL = timedelta(hours=1)
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
@@ -60,16 +63,19 @@ async def async_setup_entry(
         catalogue=catalogue,
         coordinator=coordinator,
         photos=photos,
-        integration=async_get_loaded_integration(hass, entry.domain),
     )
 
-    async def _remove_unused_photos() -> None:
-        await photos.async_remove_unused({item.photo for item in catalogue.items.values() if item.photo})
+    async def _delete_expired_photos(_now: datetime) -> None:
+        await photos.async_delete(catalogue.take_expired_photos())
 
-    cleanup = Debouncer(hass, LOGGER, cooldown=PHOTO_CLEANUP_COOLDOWN, immediate=False, function=_remove_unused_photos)
-    entry.async_on_unload(cleanup.async_shutdown)
-    entry.async_on_unload(catalogue.async_add_listener(cleanup.async_schedule_call))
-    cleanup.async_schedule_call()
+    entry.async_on_unload(async_track_time_interval(hass, _delete_expired_photos, PHOTO_CLEANUP_INTERVAL))
+
+    @callback
+    def _follow_renamed_person(event: Event[EventEntityRegistryUpdatedData]) -> None:
+        if event.data["action"] == "update" and (old := event.data.get("old_entity_id")):
+            catalogue.rename_owner(old, event.data["entity_id"])
+
+    entry.async_on_unload(hass.bus.async_listen(EVENT_ENTITY_REGISTRY_UPDATED, _follow_renamed_person))
 
     await coordinator.async_config_entry_first_refresh()
 
@@ -78,6 +84,13 @@ async def async_setup_entry(
     await async_add_panel(hass)
     entry.async_on_unload(lambda: async_remove_panel(hass))
 
+    @callback
+    def _send_catalogue() -> None:
+        async_dispatcher_send(hass, SIGNAL_CATALOGUE, catalogue)
+
+    entry.async_on_unload(catalogue.async_add_listener(_send_catalogue))
+    _send_catalogue()
+
 
 async def async_unload_entry(
     hass: HomeAssistant,
@@ -85,3 +98,4 @@ async def async_unload_entry(
 ) -> None:
     """Unload a config entry."""
     await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
+    await entry.runtime_data.catalogue.async_save()

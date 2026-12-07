@@ -87,6 +87,22 @@ async def test_subscribe_sends_the_catalogue_and_every_change(client: Client, ca
     assert answer["id"] == 3
 
 
+async def test_subscription_outlives_a_reload(
+    hass: HomeAssistant, client: Client, init_integration: MockConfigEntry
+) -> None:
+    """A page that stays open through a reload gets the new catalogue and its changes."""
+    await client.result("wardrobe/subscribe")
+    await client.ws.receive_json()
+
+    assert await hass.config_entries.async_reload(init_integration.entry_id)
+    reloaded = (await client.ws.receive_json())["event"]
+    assert len(reloaded["locations"]) == 2
+
+    init_integration.runtime_data.catalogue.add_location("Suitcase", "away")
+    changed = (await client.ws.receive_json())["event"]
+    assert len(changed["locations"]) == 3
+
+
 async def test_item_lifecycle(client: Client, catalogue: Any) -> None:
     """Add, edit, Move, Retire, bring back and delete an Item."""
     wardrobe = catalogue.location_named("Bedroom wardrobe")
@@ -129,6 +145,17 @@ async def test_location_lifecycle(client: Client, catalogue: Any) -> None:
 
     assert await client.result("wardrobe/location/delete", location_id=added["id"]) is None
     assert added["id"] not in catalogue.locations
+
+
+async def test_move_everything_to_another_location(client: Client, catalogue: Any) -> None:
+    """Everything in one Location goes to the other, and the answer says how much that was."""
+    wardrobe = catalogue.location_named("Bedroom wardrobe")
+    laundry = catalogue.location_named("Laundry")
+
+    result = await client.result("wardrobe/location/move_all", from_location_id=wardrobe.id, to_location_id=laundry.id)
+
+    assert result == {"moved": 1}
+    assert len(catalogue.items_at(laundry.id)) == 1
 
 
 async def test_list_lifecycle(client: Client, catalogue: Any) -> None:

@@ -15,6 +15,7 @@ export class WardrobePhoto extends LitElement {
     colour: { attribute: false },
     full: { type: Boolean },
     src: { state: true },
+    visible: { state: true },
   };
 
   api?: WardrobeApi;
@@ -22,16 +23,42 @@ export class WardrobePhoto extends LitElement {
   colour = "grey";
   full = false;
   protected src?: string;
+  /**
+   * Whether the Photo is on screen or close to it. An address is signed only then and loaded at once: one that waited
+   * for `loading="lazy"` could expire first, and Home Assistant counts an expired signature as a failed login.
+   */
+  protected visible = false;
+
+  private readonly observer = new IntersectionObserver(
+    (entries) => (this.visible = entries[entries.length - 1].isIntersecting),
+    { rootMargin: "300px" },
+  );
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.observer.observe(this);
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.observer.disconnect();
+    this.visible = false;
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    if (changed.has("photoId") || changed.has("api")) {
+      this.src = undefined;
+    }
+  }
 
   protected override updated(changed: PropertyValues): void {
-    if (changed.has("photoId") || changed.has("api")) {
+    if (this.visible && !this.src && (changed.has("photoId") || changed.has("api") || changed.has("visible"))) {
       void this.load();
     }
   }
 
   private async load(): Promise<void> {
     const photoId = this.photoId;
-    this.src = undefined;
     if (!photoId || !this.api) {
       return;
     }
@@ -47,7 +74,7 @@ export class WardrobePhoto extends LitElement {
 
   protected override render() {
     if (this.src) {
-      return html`<img src=${this.src} alt="" loading="lazy" />`;
+      return html`<img src=${this.src} alt="" />`;
     }
     const background = COLOUR_SWATCHES[this.colour] ?? COLOUR_SWATCHES.grey;
     return html`<div class="placeholder" style="--swatch: ${background}">

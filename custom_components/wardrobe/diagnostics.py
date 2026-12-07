@@ -13,7 +13,8 @@ if TYPE_CHECKING:
 
     from .data import WardrobeConfigEntry
 
-TO_REDACT = {"owner"}
+# Everything the user typed or named: "Anna's wedding dress" is personal, and these files end up in public issues.
+TO_REDACT = {"area_id", "name", "owner", "size"}
 
 
 async def async_get_config_entry_diagnostics(
@@ -24,7 +25,7 @@ async def async_get_config_entry_diagnostics(
     Return diagnostics for a config entry.
 
     Returns:
-        The entry's state and the catalogue, with every Owner redacted.
+        The entry's state and the catalogue, with Owners, names, sizes and areas redacted.
 
     """
     return {

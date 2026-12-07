@@ -8,7 +8,7 @@ A catalogue of the clothes in one household: what each piece is, whose it is, an
 
 **Item name**:
 What an Item is called. Either typed by hand or, when left empty, built from its Main colour, Pattern and Subtype
-(or Type), as in "Navy striped shirt".
+(or Type), as in "Navy striped Shirt".
 _Avoid_: Title, label
 
 **Item**:

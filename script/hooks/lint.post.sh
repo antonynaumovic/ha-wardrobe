@@ -5,6 +5,8 @@ if ! command -v npm >/dev/null 2>&1; then
     return 0
 fi
 log_header "Building the Wardrobe panel"
-[[ -d frontend/node_modules ]] || npm --prefix frontend ci --no-audit --no-fund --silent
+# npm writes the inner lock file on install, so an older one means the dependencies changed since.
+[[ frontend/node_modules/.package-lock.json -nt frontend/package-lock.json ]] ||
+    npm --prefix frontend ci --no-audit --no-fund --silent
 npm --prefix frontend run --silent build
 log_success "Panel built"

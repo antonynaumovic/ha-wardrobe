@@ -48,11 +48,10 @@ def async_setup_services(hass: HomeAssistant) -> None:
         func=async_handle_move_item,
     )
 
-    if not hass.services.has_service(DOMAIN, SERVICE_MOVE_ALL):
-        hass.services.async_register(
-            DOMAIN,
-            SERVICE_MOVE_ALL,
-            handle_move_all,
-            schema=MOVE_ALL_SCHEMA,
-            supports_response=SupportsResponse.OPTIONAL,
-        )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_MOVE_ALL,
+        handle_move_all,
+        schema=MOVE_ALL_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
+    )

@@ -33,6 +33,8 @@ async def test_upload_then_serve(
     response = await client.post(PHOTOS_URL, data=_form(png_bytes))
     assert response.status == HTTPStatus.OK
     photo_id = (await response.json())["photo_id"]
+    catalogue = init_integration.runtime_data.catalogue
+    assert catalogue.update_item(next(iter(catalogue.items)), {"photo": photo_id}).photo == photo_id
 
     full = await client.get(f"{PHOTOS_URL}/{photo_id}")
     thumbnail = await client.get(f"{PHOTOS_URL}/{photo_id}", params={"size": "thumb"})
@@ -46,12 +48,12 @@ async def test_upload_from_a_web_address(
     hass: HomeAssistant,
     init_integration: MockConfigEntry,
     hass_client: ClientSessionGenerator,
-    aioclient_mock: AiohttpClientMocker,
+    download_mock: AiohttpClientMocker,
     photo_directory: Path,
     png_bytes: bytes,
 ) -> None:
     """A JSON body with a url downloads the picture."""
-    aioclient_mock.get("https://example.com/shirt.png", content=png_bytes, headers={"Content-Type": "image/png"})
+    download_mock.get("https://example.com/shirt.png", content=png_bytes, headers={"Content-Type": "image/png"})
     client = await hass_client()
 
     response = await client.post(PHOTOS_URL, json={"url": "https://example.com/shirt.png"})
@@ -88,8 +90,13 @@ async def test_refused_upload_says_why(
 
 @pytest.mark.parametrize(
     "request_kwargs",
-    [{"json": {"address": "https://example.com"}}, {"json": ["https://example.com"]}, {"data": {"other": "x"}}],
-    ids=["no_url", "not_an_object", "no_file"],
+    [
+        {"data": b"{", "headers": {"Content-Type": "application/json"}},
+        {"json": {"address": "https://example.com"}},
+        {"json": ["https://example.com"]},
+        {"data": {"other": "x"}},
+    ],
+    ids=["not_json", "no_url", "not_an_object", "no_file"],
 )
 async def test_malformed_upload_is_a_bad_request(
     hass: HomeAssistant,

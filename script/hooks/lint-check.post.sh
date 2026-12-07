@@ -5,7 +5,9 @@ if ! command -v npm >/dev/null 2>&1; then
     log_error "npm not found: cannot check the panel bundle"
     return 1
 fi
-[[ -d frontend/node_modules ]] || npm --prefix frontend ci --no-audit --no-fund --silent
+# npm writes the inner lock file on install, so an older one means the dependencies changed since.
+[[ frontend/node_modules/.package-lock.json -nt frontend/package-lock.json ]] ||
+    npm --prefix frontend ci --no-audit --no-fund --silent
 npm --prefix frontend run --silent check
 panel_check_dir="$(mktemp -d)"
 node frontend/build.mjs --outfile "$panel_check_dir/wardrobe-panel.js"

@@ -21,11 +21,13 @@ def async_keep_entities_in_step(
     """
     Add an entity for every record that has none, and remove the entities of records that are gone.
 
+    The first pass also removes what the registry still lists from an earlier run, for a record that has gone since.
+
     A removed entity leaves the entity registry too, so a record that comes back — an Item brought back from Retired —
     gets its entity again under the same unique ID.
     """
     known: set[str] = set()
-    hass = coordinator.hass
+    registry = er.async_get(coordinator.hass)
 
     @callback
     def _sync() -> None:
@@ -34,11 +36,15 @@ def async_keep_entities_in_step(
             async_add_entities([create(record_id) for record_id in sorted(new)])
             known.update(new)
         if gone := known - wanted:
-            registry = er.async_get(hass)
             for record_id in gone:
                 if entity_id := registry.async_get_entity_id(platform_domain, DOMAIN, record_id):
                     registry.async_remove(entity_id)
             known.difference_update(gone)
+
+    records = set(record_ids())
+    for entity in er.async_entries_for_config_entry(registry, coordinator.config_entry.entry_id):
+        if entity.domain == platform_domain and entity.unique_id not in records:
+            registry.async_remove(entity.entity_id)
 
     _sync()
     coordinator.config_entry.async_on_unload(coordinator.async_add_listener(_sync))

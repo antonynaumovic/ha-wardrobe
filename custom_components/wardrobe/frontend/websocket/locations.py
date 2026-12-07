@@ -1,4 +1,4 @@
-"""The Location commands: add, edit and delete an empty one."""
+"""The Location commands: add, edit, move everything to another one, and delete an empty one."""
 
 from typing import Any
 
@@ -60,4 +60,23 @@ def ws_delete_location(catalogue: WardrobeCatalogue, msg: dict[str, Any]) -> Non
     catalogue.delete_location(msg["location_id"])
 
 
-LOCATION_COMMANDS = (ws_add_location, ws_update_location, ws_delete_location)
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): "wardrobe/location/move_all",
+        probatio.Required("from_location_id"): cv.string,
+        probatio.Required("to_location_id"): cv.string,
+    }
+)
+@catalogue_command
+def ws_move_all(catalogue: WardrobeCatalogue, msg: dict[str, Any]) -> dict[str, int]:
+    """
+    Move every Item in one Location to another.
+
+    Returns:
+        How many Items were Moved.
+
+    """
+    return {"moved": catalogue.move_all(msg["from_location_id"], msg["to_location_id"])}
+
+
+LOCATION_COMMANDS = (ws_add_location, ws_update_location, ws_move_all, ws_delete_location)

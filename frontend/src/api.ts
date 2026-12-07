@@ -1,4 +1,4 @@
-// Every call the panel makes to the integration: websocket commands, the move_all action, and the Photo views.
+// Every call the panel makes to the integration: websocket commands and the Photo views.
 
 import type { Catalogue, HomeAssistant, Item, ItemFields, ListEntry, ListKind, Location, WardrobeError } from "./types";
 
@@ -9,6 +9,7 @@ const RESIGN_AFTER_MS = 12 * 60 * 60 * 1000;
 
 export class WardrobeApi {
   private signed = new Map<string, { path: string; at: number }>();
+  private watchingConnection = false;
 
   constructor(private readonly hass: () => HomeAssistant) {}
 
@@ -56,8 +57,8 @@ export class WardrobeApi {
     return this.call("location/delete", { location_id });
   }
 
-  async moveAll(fromLocation: string, toLocation: string): Promise<void> {
-    await this.hass().callService("wardrobe", "move_all", { from_location: fromLocation, to_location: toLocation });
+  moveAll(from_location_id: string, to_location_id: string): Promise<{ moved: number }> {
+    return this.call("location/move_all", { from_location_id, to_location_id });
   }
 
   addListEntry(list: ListKind, name: string, parent_id: string | null = null): Promise<ListEntry> {
@@ -96,7 +97,8 @@ export class WardrobeApi {
     const response = await this.hass().fetchWithAuth(PHOTOS_URL, init);
     const body = await response.json().catch(() => ({}));
     if (!response.ok) {
-      const error: WardrobeError = { ...body, translation_domain: body.translation_key ? "wardrobe" : undefined };
+      const message = `Home Assistant could not take the photo (error ${response.status}).`;
+      const error: WardrobeError = { message, ...body, translation_domain: body.translation_key ? "wardrobe" : undefined };
       throw error;
     }
     return body.photo_id as string;
@@ -104,6 +106,11 @@ export class WardrobeApi {
 
   /** Return an address an `<img>` can load a Photo from: signed, because an `<img>` cannot send the login. */
   async photoUrl(photoId: string, thumbnail: boolean): Promise<string> {
+    if (!this.watchingConnection) {
+      // A lost connection may be a restart, after which Home Assistant counts every old signature as a failed login.
+      this.hass().connection.addEventListener("disconnected", () => this.signed.clear());
+      this.watchingConnection = true;
+    }
     const path = `${PHOTOS_URL}/${photoId}${thumbnail ? "?size=thumb" : ""}`;
     const cached = this.signed.get(path);
     if (cached && Date.now() - cached.at < RESIGN_AFTER_MS) {

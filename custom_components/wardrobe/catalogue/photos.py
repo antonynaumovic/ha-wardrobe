@@ -7,16 +7,19 @@ THUMB_SIZE. The config directory is part of every backup, which is why Photos li
 
 import asyncio
 import io
+from ipaddress import ip_address
 from pathlib import Path
 import re
-import time
+import socket
 
 import aiohttp
-from PIL import Image, ImageOps, UnidentifiedImageError
+from aiohttp import AddrInfoType
+from PIL import Image, ImageOps
 
 from custom_components.wardrobe.const import DOMAIN
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.aiohttp_client import SERVER_SOFTWARE
+from homeassistant.util.ssl import get_default_context
 from homeassistant.util.ulid import ulid_now
 
 from .errors import WardrobePhotoDownloadError, WardrobePhotoError
@@ -26,10 +29,9 @@ THUMB_SIZE = 400
 JPEG_QUALITY = 85
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024
 DOWNLOAD_TIMEOUT = 20
-# An upload is only attached to an Item by a second request, so a Photo nobody uses yet is kept this long.
-UNUSED_GRACE_SECONDS = 3600
+DOWNLOAD_CHUNK_BYTES = 64 * 1024
 
-_PHOTO_ID = re.compile(r"^[0-9A-HJKMNP-TV-Z]{26}$")
+_PHOTO_ID = re.compile(r"[0-9A-HJKMNP-TV-Z]{26}")
 
 
 def is_photo_id(value: str) -> bool:
@@ -40,7 +42,7 @@ def is_photo_id(value: str) -> bool:
         True for a Photo id, which is a ULID.
 
     """
-    return bool(_PHOTO_ID.match(value))
+    return bool(_PHOTO_ID.fullmatch(value))
 
 
 def _encode(image: Image.Image, longest_side: int) -> bytes:
@@ -71,9 +73,71 @@ def _process(data: bytes) -> tuple[bytes, bytes]:
                 image.paste(rgba, mask=rgba.getchannel("A"))
             else:
                 image = upright.convert("RGB")
-    except (UnidentifiedImageError, Image.DecompressionBombError, OSError) as exception:
+    except Exception as exception:
         raise WardrobePhotoError("unreadable") from exception
     return _encode(image, FULL_SIZE), _encode(image, THUMB_SIZE)
+
+
+class WardrobePrivateAddressError(OSError):
+    """
+    The address, or one it redirects to, is not on the public internet.
+
+    An OSError with one fixed message, because aiohttp then tries a host's next address, and passes the error on
+    unchanged when every address was refused.
+    """
+
+    def __init__(self) -> None:
+        """Set the message."""
+        super().__init__("Not a public address")
+
+
+def is_public(address: str) -> bool:
+    """
+    Tell whether an IP address is certain to be outside the home network.
+
+    Returns:
+        True for a public IPv4 address. An IPv6 address never counts: devices at home have public ones too.
+
+    """
+    ip = ip_address(address.partition("%")[0])
+    return ip.version == 4 and ip.is_global
+
+
+def _public_socket(addr_info: AddrInfoType) -> socket.socket:
+    """
+    Open the socket for one connection, unless it leads into the home network.
+
+    Any user could otherwise have Home Assistant call devices for them. Checking here, on the address about to be
+    connected to, covers redirects and a name that resolves differently each time.
+
+    Returns:
+        The socket.
+
+    Raises:
+        WardrobePrivateAddressError: If the address is not public.
+
+    """
+    family, kind, proto, _, address = addr_info
+    if not is_public(str(address[0])):
+        raise WardrobePrivateAddressError
+    return socket.socket(family, kind, proto)
+
+
+def create_download_session() -> aiohttp.ClientSession:
+    """
+    Create a session that only connects to public addresses. Home Assistant's shared one cannot be limited like this.
+
+    Returns:
+        The session, for the caller to close.
+
+    """
+    connector = aiohttp.TCPConnector(
+        resolver=aiohttp.ThreadedResolver(),
+        happy_eyeballs_delay=None,
+        socket_factory=_public_socket,
+        ssl=get_default_context(),
+    )
+    return aiohttp.ClientSession(connector=connector, headers={"User-Agent": SERVER_SOFTWARE})
 
 
 class WardrobePhotos:
@@ -128,31 +192,40 @@ class WardrobePhotos:
             The new Photo's id.
 
         Raises:
-            WardrobePhotoDownloadError: If the address is not http(s), cannot be fetched, or is not a picture.
+            WardrobePhotoDownloadError: If the address is not http(s) or not public, cannot be fetched, or is not a
+                picture.
 
         """
         if not url.lower().startswith(("http://", "https://")):
             raise WardrobePhotoDownloadError(url, "not_http")
-        session = async_get_clientsession(self._hass)
         try:
-            async with asyncio.timeout(DOWNLOAD_TIMEOUT), session.get(url) as response:
+            async with (
+                asyncio.timeout(DOWNLOAD_TIMEOUT),
+                create_download_session() as session,
+                session.get(url) as response,
+            ):
                 if response.status != 200:
                     raise WardrobePhotoDownloadError(url, f"http_{response.status}")
                 if not response.content_type.startswith("image/"):
                     raise WardrobePhotoDownloadError(url, "not_an_image")
-                data = await response.content.read(MAX_UPLOAD_BYTES + 1)
+                data = bytearray()
+                async for chunk in response.content.iter_chunked(DOWNLOAD_CHUNK_BYTES):
+                    data += chunk
+                    if len(data) > MAX_UPLOAD_BYTES:
+                        break
         except (TimeoutError, aiohttp.ClientError) as exception:
-            raise WardrobePhotoDownloadError(url, "unreachable") from exception
-        return await self.async_add(data)
+            refused = isinstance(exception, aiohttp.ClientConnectorError) and isinstance(
+                exception.os_error, WardrobePrivateAddressError
+            )
+            raise WardrobePhotoDownloadError(url, "not_public" if refused else "unreachable") from exception
+        return await self.async_add(bytes(data))
 
-    async def async_remove_unused(self, used: set[str]) -> None:
-        """Delete the files of Photos no Item uses, once they are older than the grace period."""
-        await self._hass.async_add_executor_job(self._remove_unused, used)
+    async def async_delete(self, photo_ids: set[str]) -> None:
+        """Delete the files of these Photos."""
+        await self._hass.async_add_executor_job(self._delete, photo_ids)
 
-    def _remove_unused(self, used: set[str]) -> None:
-        if not self.directory.is_dir():
-            return
-        cutoff = time.time() - UNUSED_GRACE_SECONDS
-        for file in self.directory.glob("*.jpg"):
-            if file.stem.removesuffix("_thumb") not in used and file.stat().st_mtime < cutoff:
-                file.unlink(missing_ok=True)
+    def _delete(self, photo_ids: set[str]) -> None:
+        for photo_id in photo_ids:
+            for thumbnail in (False, True):
+                if path := self.path(photo_id, thumbnail=thumbnail):
+                    path.unlink(missing_ok=True)

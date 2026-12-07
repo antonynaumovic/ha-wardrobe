@@ -7,9 +7,11 @@ Access pattern: entry.runtime_data.catalogue / .coordinator / .photos
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from .const import DOMAIN
+
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
-    from homeassistant.loader import Integration
+    from homeassistant.core import HomeAssistant
 
     from .catalogue import WardrobeCatalogue
     from .catalogue.photos import WardrobePhotos
@@ -26,4 +28,16 @@ class WardrobeData:
     catalogue: WardrobeCatalogue
     coordinator: WardrobeDataUpdateCoordinator
     photos: WardrobePhotos
-    integration: Integration
+
+
+def loaded_data(hass: HomeAssistant) -> WardrobeData | None:
+    """
+    Return the runtime data of the single entry, for what is registered at component level.
+
+    Returns:
+        The runtime data, or None while Wardrobe is not loaded.
+
+    """
+    for entry in hass.config_entries.async_loaded_entries(DOMAIN):
+        return entry.runtime_data
+    return None

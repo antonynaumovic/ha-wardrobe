@@ -29,6 +29,10 @@ class WardrobeCatalogueStore:
         """
         return await self._store.async_load() or {}
 
+    async def async_save(self, data: dict[str, Any]) -> None:
+        """Write the catalogue now, in place of any write still waiting."""
+        await self._store.async_save(data)
+
     @callback
     def async_schedule_save(self, data: Callable[[], dict[str, Any]]) -> None:
         """Write the catalogue after a short delay, so a burst of changes is one write."""

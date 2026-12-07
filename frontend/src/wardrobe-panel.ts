@@ -60,7 +60,6 @@ class WardrobePanel extends LitElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has("hass") && this.hass && !this.unsubscribe && this.isConnected) {
-      void this.hass.loadBackendTranslation("exceptions", "wardrobe");
       this.subscribe();
     }
   }
@@ -70,6 +69,7 @@ class WardrobePanel extends LitElement {
       return;
     }
     this.failure = undefined;
+    void this.hass!.loadBackendTranslation("exceptions", "wardrobe");
     this.unsubscribe = this.api.subscribe((catalogue) => (this.catalogue = catalogue));
     this.unsubscribe.catch((error) => {
       this.unsubscribe = undefined;
@@ -93,17 +93,16 @@ class WardrobePanel extends LitElement {
     if (!this.catalogue || !this.hass) {
       return html`<p class="message muted">Loading…</p>`;
     }
-    const props = { hass: this.hass, api: this.api, catalogue: this.catalogue, narrow: this.narrow };
     switch (this.tab) {
       case "locations":
-        return html`<wardrobe-locations-view .hass=${props.hass} .api=${props.api} .catalogue=${props.catalogue}
-          ?narrow=${props.narrow}></wardrobe-locations-view>`;
+        return html`<wardrobe-locations-view .hass=${this.hass} .api=${this.api} .catalogue=${this.catalogue}
+          ?narrow=${this.narrow}></wardrobe-locations-view>`;
       case "lists":
-        return html`<wardrobe-lists-view .hass=${props.hass} .api=${props.api} .catalogue=${props.catalogue}
-          ?narrow=${props.narrow}></wardrobe-lists-view>`;
+        return html`<wardrobe-lists-view .hass=${this.hass} .api=${this.api} .catalogue=${this.catalogue}
+          ?narrow=${this.narrow}></wardrobe-lists-view>`;
       default:
-        return html`<wardrobe-items-view .hass=${props.hass} .api=${props.api} .catalogue=${props.catalogue}
-          ?narrow=${props.narrow}></wardrobe-items-view>`;
+        return html`<wardrobe-items-view .hass=${this.hass} .api=${this.api} .catalogue=${this.catalogue}
+          ?narrow=${this.narrow}></wardrobe-items-view>`;
     }
   }
 

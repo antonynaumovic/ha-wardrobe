@@ -3,7 +3,7 @@ The websocket commands the sidebar page uses, every one named `wardrobe/...`.
 
 - catalogue.py: `subscribe`, the whole catalogue now and after every change
 - items.py: `item/add`, `update`, `move`, `retire`, `unretire`, `delete`
-- locations.py: `location/add`, `update`, `delete`
+- locations.py: `location/add`, `update`, `move_all`, `delete`
 - lists.py: `list/add`, `rename`, `delete`, `merge`
 - common.py: finding the catalogue, reporting refusals, and the shapes sent
 

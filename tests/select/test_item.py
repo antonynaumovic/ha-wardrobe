@@ -134,6 +134,7 @@ async def test_item_photo_is_a_signed_entity_picture(
     catalogue = init_integration.runtime_data.catalogue
     assert ATTR_ENTITY_PICTURE not in hass.states.get(ENTITY_ID).attributes
     photo_id = await init_integration.runtime_data.photos.async_add(png_bytes)
+    catalogue.add_photo(photo_id)
     item_id = next(iter(catalogue.items))
 
     catalogue.update_item(item_id, {"photo": photo_id})

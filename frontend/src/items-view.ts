@@ -1,6 +1,7 @@
 // Every Item as a card, with filters, a quick Move on each card, and the dialog to add or edit one.
 
 import { css, html, nothing } from "lit";
+import { live } from "lit/directives/live.js";
 
 import type { WardrobeItemDialog } from "./item-dialog";
 import "./item-dialog";
@@ -76,9 +77,9 @@ export class WardrobeItemsView extends WardrobeView {
       aria-label=${all}
       @change=${(event: Event) => this.filter(key, (event.target as HTMLSelectElement).value)}
     >
-      <option value="" ?selected=${!this.filters[key]}>${all}</option>
+      <option value="" .selected=${live(!this.filters[key])}>${all}</option>
       ${options.map(
-        (option) => html`<option value=${option.id} ?selected=${this.filters[key] === option.id}>${option.name}</option>`,
+        (option) => html`<option value=${option.id} .selected=${live(this.filters[key] === option.id)}>${option.name}</option>`,
       )}
     </select>`;
   }
@@ -109,7 +110,7 @@ export class WardrobeItemsView extends WardrobeView {
           >
             ${this.sortedLocations.map(
               (location) =>
-                html`<option value=${location.id} ?selected=${location.id === item.location_id}>${location.name}</option>`,
+                html`<option value=${location.id} .selected=${live(location.id === item.location_id)}>${location.name}</option>`,
             )}
           </select>`}
     </article>`;

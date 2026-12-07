@@ -1,6 +1,7 @@
 // The Locations: add, edit, Move everything out of one, and delete an empty one.
 
 import { css, html, nothing } from "lit";
+import { live } from "lit/directives/live.js";
 
 import { label } from "./format";
 import { sharedStyles } from "./styles";
@@ -69,9 +70,9 @@ export class WardrobeLocationsView extends WardrobeView {
   }
 
   private async moveAll(location: Location): Promise<void> {
-    const target = this.locationName(this.moveTargets[location.id] ?? null);
+    const target = this.moveTargets[location.id];
     if (target) {
-      await this.run(() => this.api.moveAll(location.name, target));
+      await this.run(() => this.api.moveAll(location.id, target));
     }
   }
 
@@ -90,7 +91,7 @@ export class WardrobeLocationsView extends WardrobeView {
         Kind
         <select @change=${(event: Event) => (this.draft = { ...draft, kind: (event.target as HTMLSelectElement).value })}>
           ${this.catalogue.location_kinds.map(
-            (kind) => html`<option value=${kind} ?selected=${kind === draft.kind}>${label(kind)}</option>`,
+            (kind) => html`<option value=${kind} .selected=${live(kind === draft.kind)}>${label(kind)}</option>`,
           )}
         </select>
       </label>
@@ -100,8 +101,8 @@ export class WardrobeLocationsView extends WardrobeView {
           @change=${(event: Event) =>
             (this.draft = { ...draft, area_id: (event.target as HTMLSelectElement).value || null })}
         >
-          <option value="" ?selected=${!draft.area_id}>No area</option>
-          ${this.areas.map((area) => html`<option value=${area.id} ?selected=${area.id === draft.area_id}>${area.name}</option>`)}
+          <option value="" .selected=${live(!draft.area_id)}>No area</option>
+          ${this.areas.map((area) => html`<option value=${area.id} .selected=${live(area.id === draft.area_id)}>${area.name}</option>`)}
         </select>
       </label>
       <div class="row buttons">
@@ -131,8 +132,8 @@ export class WardrobeLocationsView extends WardrobeView {
                 @change=${(event: Event) =>
                   (this.moveTargets = { ...this.moveTargets, [location.id]: (event.target as HTMLSelectElement).value })}
               >
-                <option value="" ?selected=${!target}>Move everything to…</option>
-                ${others.map((other) => html`<option value=${other.id} ?selected=${other.id === target}>${other.name}</option>`)}
+                <option value="" .selected=${live(!target)}>Move everything to…</option>
+                ${others.map((other) => html`<option value=${other.id} .selected=${live(other.id === target)}>${other.name}</option>`)}
               </select>
               <button ?disabled=${!target} @click=${() => this.moveAll(location)}>Move</button>`
           : nothing}

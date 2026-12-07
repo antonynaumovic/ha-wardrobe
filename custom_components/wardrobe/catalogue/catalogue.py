@@ -2,6 +2,7 @@
 
 from collections.abc import Callable, Iterable, Mapping
 import dataclasses
+from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.core import callback
@@ -19,7 +20,6 @@ from .errors import (
 from .lists import WardrobeLists
 from .models import Colour, Item, ListEntry, ListKind, Location, LocationKind
 from .naming import item_name
-from .photos import is_photo_id
 from .store import WardrobeCatalogueStore
 
 ITEM_FIELDS = frozenset(
@@ -37,19 +37,8 @@ ITEM_FIELDS = frozenset(
     }
 )
 LOCATION_FIELDS = frozenset({"area_id", "kind", "name"})
-
-
-def _text(field: str, value: object) -> str:
-    """
-    Return a required piece of text without surrounding whitespace.
-
-    Raises:
-        WardrobeInvalidValueError: If it is not text, or empty.
-
-    """
-    if not isinstance(value, str) or not value.strip():
-        raise WardrobeInvalidValueError(field, value)
-    return value.strip()
+# Long enough for a dialog left open with a fresh upload in it, and for an Item's old Photo to be put back.
+UNUSED_PHOTO_LIFETIME = timedelta(days=1)
 
 
 def _optional_text(field: str, value: object) -> str | None:
@@ -103,6 +92,8 @@ class WardrobeCatalogue(WardrobeLists):
         self._store = store
         self._listeners: list[Callable[[], None]] = []
         self._locations: dict[str, Location] = {}
+        self._photos_in_use: set[str] = set()
+        self._unused_photos: dict[str, datetime] = {}
 
     async def async_load(self) -> None:
         """Replace the in-memory catalogue with the stored one, or start a new one with the default lists."""
@@ -118,6 +109,15 @@ class WardrobeCatalogue(WardrobeLists):
             kind: {raw["id"]: ListEntry.from_dict(raw) for raw in stored_lists.get(kind.value, [])} for kind in ListKind
         }
         self._items = {raw["id"]: Item.from_dict(raw) for raw in data.get("items", [])}
+        self._photos_in_use = {item.photo for item in self._items.values() if item.photo}
+        self._unused_photos = {
+            photo_id: dt_util.parse_datetime(since) or dt_util.utcnow()
+            for photo_id, since in data.get("unused_photos", {}).items()
+        }
+
+    async def async_save(self) -> None:
+        """Write the catalogue now. A reload reads storage again, so unloading must not leave a change waiting."""
+        await self._store.async_save(self.as_dict())
 
     @callback
     def async_add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
@@ -133,7 +133,12 @@ class WardrobeCatalogue(WardrobeLists):
 
     @callback
     def _async_changed(self) -> None:
-        """Save the catalogue and tell every listener it changed."""
+        """Save the catalogue, note which Photos came into or went out of use, and tell every listener it changed."""
+        in_use = {item.photo for item in self._items.values() if item.photo}
+        self._unused_photos.update(dict.fromkeys(self._photos_in_use - in_use, dt_util.utcnow()))
+        for photo_id in in_use & self._unused_photos.keys():
+            del self._unused_photos[photo_id]
+        self._photos_in_use = in_use
         self._store.async_schedule_save(self.as_dict)
         for listener in list(self._listeners):
             listener()
@@ -150,7 +155,43 @@ class WardrobeCatalogue(WardrobeLists):
             "locations": [location.as_dict() for location in self._locations.values()],
             "lists": {kind.value: [entry.as_dict() for entry in self._lists[kind].values()] for kind in ListKind},
             "items": [item.as_dict() for item in self._items.values()],
+            "unused_photos": {photo_id: since.isoformat() for photo_id, since in self._unused_photos.items()},
         }
+
+    @callback
+    def add_photo(self, photo_id: str) -> None:
+        """Take note of a new Photo, which no Item uses yet."""
+        self._unused_photos[photo_id] = dt_util.utcnow()
+        self._store.async_schedule_save(self.as_dict)
+
+    @callback
+    def take_expired_photos(self) -> set[str]:
+        """
+        Give up the Photos that have gone unused for longer than UNUSED_PHOTO_LIFETIME, so their files can be deleted.
+
+        Only Photos the catalogue itself saw go unused are given up. A catalogue that starts empty because its file
+        was damaged or lost therefore never deletes the Photos the old one used.
+
+        Returns:
+            Their ids, which no Item can use any more.
+
+        """
+        cutoff = dt_util.utcnow() - UNUSED_PHOTO_LIFETIME
+        expired = {photo_id for photo_id, since in self._unused_photos.items() if since < cutoff}
+        for photo_id in expired:
+            del self._unused_photos[photo_id]
+        if expired:
+            self._store.async_schedule_save(self.as_dict)
+        return expired
+
+    @callback
+    def rename_owner(self, old: str, new: str) -> None:
+        """Follow a person whose entity ID changed, on every Item they own."""
+        owned = [item for item in self._items.values() if item.owner == old]
+        for item in owned:
+            self._items[item.id] = dataclasses.replace(item, owner=new)
+        if owned:
+            self._async_changed()
 
     @property
     def locations(self) -> Mapping[str, Location]:
@@ -219,7 +260,7 @@ class WardrobeCatalogue(WardrobeLists):
             WardrobeInvalidValueError: If the kind is not one of the fixed Location kinds.
 
         """
-        name = _text("name", name)
+        name = self._clean_name(name)
         self._location_name_free(name)
         try:
             location = Location(id=ulid_now(), name=name, kind=LocationKind(kind), area_id=area_id or None)
@@ -245,7 +286,7 @@ class WardrobeCatalogue(WardrobeLists):
         _unknown_fields(changes, LOCATION_FIELDS)
         values: dict[str, Any] = {}
         if "name" in changes:
-            values["name"] = _text("name", changes["name"])
+            values["name"] = self._clean_name(changes["name"])
             self._location_name_free(values["name"], location_id)
         if "kind" in changes:
             try:
@@ -253,7 +294,7 @@ class WardrobeCatalogue(WardrobeLists):
             except ValueError as exception:
                 raise WardrobeInvalidValueError("kind", changes["kind"]) from exception
         if "area_id" in changes:
-            values["area_id"] = changes["area_id"] or None
+            values["area_id"] = _optional_text("area_id", changes["area_id"])
         location = dataclasses.replace(location, **values)
         self._locations[location_id] = location
         self._async_changed()
@@ -287,17 +328,20 @@ class WardrobeCatalogue(WardrobeLists):
         for field in ("name", "size", "owner", "photo"):
             if field in changes:
                 values[field] = _optional_text(field, changes[field])
-        if values.get("photo") and not is_photo_id(values["photo"]):
-            raise WardrobeInvalidValueError("photo", values["photo"])
+        photo = values.get("photo")
+        if photo and photo not in self._photos_in_use and photo not in self._unused_photos:
+            raise WardrobeInvalidValueError("photo", photo)
         if "main_colour" in changes:
             values["main_colour"] = _colour("main_colour", changes["main_colour"])
         if "accent_colours" in changes:
             colours = changes["accent_colours"] or []
+            if not isinstance(colours, list | tuple):
+                raise WardrobeInvalidValueError("accent_colours", colours)
             values["accent_colours"] = tuple(dict.fromkeys(_colour("accent_colours", c) for c in colours))
         for kind in ListKind:
             field = f"{kind.value}_id"
             if field in changes:
-                value = changes[field] or None
+                value = _optional_text(field, changes[field])
                 if value is None and kind is ListKind.TYPE:
                     raise WardrobeInvalidValueError(field, value)
                 if value is not None:

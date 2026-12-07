@@ -1,6 +1,7 @@
 // The editable lists: Types with their Subtypes, Patterns and Fits. Add, rename, Merge, and delete an unused entry.
 
 import { css, html, nothing } from "lit";
+import { live } from "lit/directives/live.js";
 
 import { sharedStyles } from "./styles";
 import type { ListEntry, ListKind } from "./types";
@@ -106,8 +107,8 @@ export class WardrobeListsView extends WardrobeView {
                 @change=${(event: Event) =>
                   (this.mergeTargets = { ...this.mergeTargets, [key]: (event.target as HTMLSelectElement).value })}
               >
-                <option value="" ?selected=${!target}>Merge into…</option>
-                ${others.map((other) => html`<option value=${other.id} ?selected=${other.id === target}>${other.name}</option>`)}
+                <option value="" .selected=${live(!target)}>Merge into…</option>
+                ${others.map((other) => html`<option value=${other.id} .selected=${live(other.id === target)}>${other.name}</option>`)}
               </select>
               <button ?disabled=${!target} @click=${() => this.merge(kind, entry)}>Merge</button>`
           : nothing}

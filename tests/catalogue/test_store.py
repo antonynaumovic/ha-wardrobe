@@ -23,6 +23,7 @@ async def test_catalogue_survives_a_restart(
     first = WardrobeCatalogue(WardrobeCatalogueStore(hass))
     await first.async_load()
     location = first.add_location("Wardrobe", "wardrobe", area_id="bedroom")
+    first.add_photo("01ARZ3NDEKTSV4RRFFQ69G5FAV")
     first.add_item(location.id, shirt_fields(first, owner="person_1", accent_colours=["white"], size="L"))
     first.retire_item(first.add_item(location.id, shirt_fields(first)).id)
 

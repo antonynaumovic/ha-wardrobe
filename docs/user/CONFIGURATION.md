@@ -26,9 +26,9 @@ One for every item that is not retired, named after the item. Its **state** is t
 | `last_moved`     | When the item last moved, as an ISO date and time          |
 
 Renaming an item renames its entity's display name; the entity ID stays the same. Retiring an item removes its
-entity; bringing it back creates it again with the same unique ID. The entity ID is made from the item's name again,
-so it matches the old one when the name has not changed, and the history recorded under it is still there. Anything
-changed in the entity's own settings (its name, icon or area) is not kept.
+entity; bringing it back creates it again with the same unique ID. Home Assistant then restores the old entity ID,
+unless something else has taken it, along with the history recorded under it and anything you changed in the entity's
+own settings, such as its name, icon or area.
 
 Moving an item never changes the entity's area.
 
@@ -84,7 +84,9 @@ Photos are shrunk to at most 1600 pixels on their longer side, with a 400-pixel 
 `wardrobe/photos/` inside your Home Assistant configuration folder. They are only served to logged-in users; the
 entity picture uses a signed address that stays valid for 30 days and is renewed automatically.
 
-An upload may be up to 15 MB. A photo no item uses any more is deleted an hour later.
+An upload may be up to 15 MB. A web address must be on the public internet and reachable over IPv4: Home Assistant refuses to fetch a photo
+from your home network, so that no user can make it call your devices. A photo no item uses any more is deleted about
+a day later.
 
 ## Backups
 
@@ -94,7 +96,7 @@ configuration folder, so a normal Home Assistant backup includes both.
 ## Diagnostic Data
 
 **Settings** → **Devices & Services** → **Wardrobe** → ⋮ → **Download diagnostics** downloads the whole catalogue —
-locations, items and lists — with each item's owner removed. Attach it to an issue report.
+locations, items and lists — with owners, names, sizes and areas removed. Attach it to an issue report.
 
 ## Troubleshooting
 

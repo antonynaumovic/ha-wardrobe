@@ -1,6 +1,7 @@
 // Add or edit one Item: every field, its Photo, its Location, and Retire, bring back or delete.
 
 import { css, html, nothing } from "lit";
+import { live } from "lit/directives/live.js";
 
 import { COLOUR_SWATCHES, formatDate, label } from "./format";
 import { sharedStyles } from "./styles";
@@ -45,6 +46,7 @@ export class WardrobeItemDialog extends WardrobeView {
     busy: { state: true },
     photoBusy: { state: true },
     photoUrl: { state: true },
+    error: { state: true },
   };
 
   /** The Item being edited, or null while adding one. */
@@ -53,6 +55,9 @@ export class WardrobeItemDialog extends WardrobeView {
   protected busy = false;
   protected photoBusy = false;
   protected photoUrl = "";
+  protected error?: string;
+  /** Counts openings, so a Photo that arrives after the dialog moved on is not put on another Item. */
+  private session = 0;
 
   private get dialog(): HTMLDialogElement | null {
     return this.renderRoot.querySelector("dialog");
@@ -60,6 +65,10 @@ export class WardrobeItemDialog extends WardrobeView {
 
   /** Open the dialog on an Item, or on a new one in the given Location. */
   async open(item: Item | null, locationId = ""): Promise<void> {
+    this.session += 1;
+    this.photoBusy = false;
+    this.busy = false;
+    this.error = undefined;
     this.item = item;
     this.draft = item
       ? { ...EMPTY, ...Object.fromEntries(FIELDS.map((field) => [field, item[field]])), location_id: item.location_id ?? "" }
@@ -67,6 +76,36 @@ export class WardrobeItemDialog extends WardrobeView {
     this.photoUrl = "";
     await this.updateComplete;
     this.dialog?.showModal();
+  }
+
+  /** An open modal dialog covers the panel's toast, so it shows its own errors, but not those of an earlier opening. */
+  protected override run<T>(change: () => Promise<T>): Promise<T | undefined> {
+    const session = this.session;
+    this.error = undefined;
+    return super.run(change, (text) => {
+      if (session === this.session && this.dialog?.open) {
+        this.error = text;
+      } else {
+        this.showError(text);
+      }
+    });
+  }
+
+  /** Run the change that finishes the dialog, then close it, unless it has been opened on something else since. */
+  private async finish(change: () => Promise<unknown>): Promise<void> {
+    const session = this.session;
+    this.busy = true;
+    const done = await this.run(async () => {
+      await change();
+      return true;
+    });
+    if (session !== this.session) {
+      return;
+    }
+    this.busy = false;
+    if (done) {
+      this.close();
+    }
   }
 
   /** Where a new Item goes unless the user picks otherwise: a wardrobe, drawer or shelf before the laundry. */
@@ -99,8 +138,12 @@ export class WardrobeItemDialog extends WardrobeView {
   }
 
   private async addPhoto(add: () => Promise<string>): Promise<void> {
+    const session = this.session;
     this.photoBusy = true;
     const photoId = await this.run(add);
+    if (session !== this.session) {
+      return;
+    }
     this.photoBusy = false;
     if (photoId) {
       this.set("photo", photoId);
@@ -139,17 +182,16 @@ export class WardrobeItemDialog extends WardrobeView {
 
   private async save(event: Event): Promise<void> {
     event.preventDefault();
-    this.busy = true;
     const draft = { ...this.draft, name: this.draft.name?.trim() || null, size: this.draft.size?.trim() || null };
     this.draft = draft;
     const item = this.item;
-    const done = await this.run(async () => {
+    const changes = this.changes;
+    await this.finish(async () => {
       if (!item) {
         const { location_id, ...fields } = draft;
         await this.api.addItem(location_id, fields);
-        return true;
+        return;
       }
-      const changes = this.changes;
       if (Object.keys(changes).length) {
         await this.api.updateItem(item.id, changes);
       }
@@ -160,17 +202,13 @@ export class WardrobeItemDialog extends WardrobeView {
       } else if (draft.location_id !== item.location_id) {
         await this.api.moveItem(item.id, draft.location_id);
       }
-      return true;
     });
-    this.busy = false;
-    if (done) {
-      this.close();
-    }
   }
 
   private async retire(): Promise<void> {
-    if (this.item && (await this.run(() => this.api.retireItem(this.item!.id)))) {
-      this.close();
+    const item = this.item;
+    if (item) {
+      await this.finish(() => this.api.retireItem(item.id));
     }
   }
 
@@ -179,9 +217,7 @@ export class WardrobeItemDialog extends WardrobeView {
     if (!item || !confirm(`Delete ${item.display_name} for good? Retire it instead to keep its details.`)) {
       return;
     }
-    if ((await this.run(() => this.api.deleteItem(item.id))) !== undefined) {
-      this.close();
-    }
+    await this.finish(() => this.api.deleteItem(item.id));
   }
 
   private colourButton(colour: string, selected: boolean, onClick: () => void) {
@@ -203,8 +239,8 @@ export class WardrobeItemDialog extends WardrobeView {
     noneLabel = "—",
   ) {
     return html`<select @change=${(event: Event) => onChange((event.target as HTMLSelectElement).value || null)}>
-      <option value="" ?selected=${!value}>${noneLabel}</option>
-      ${entries.map((entry) => html`<option value=${entry.id} ?selected=${entry.id === value}>${entry.name}</option>`)}
+      <option value="" .selected=${live(!value)}>${noneLabel}</option>
+      ${entries.map((entry) => html`<option value=${entry.id} .selected=${live(entry.id === value)}>${entry.name}</option>`)}
     </select>`;
   }
 
@@ -274,9 +310,9 @@ export class WardrobeItemDialog extends WardrobeView {
               <label class="field">
                 Type
                 <select required @change=${(event: Event) => this.setType((event.target as HTMLSelectElement).value)}>
-                  <option value="" ?selected=${!draft.type_id} disabled>Choose…</option>
+                  <option value="" .selected=${live(!draft.type_id)} disabled>Choose…</option>
                   ${byName(lists.type).map(
-                    (entry) => html`<option value=${entry.id} ?selected=${entry.id === draft.type_id}>${entry.name}</option>`,
+                    (entry) => html`<option value=${entry.id} .selected=${live(entry.id === draft.type_id)}>${entry.name}</option>`,
                   )}
                 </select>
               </label>
@@ -334,6 +370,7 @@ export class WardrobeItemDialog extends WardrobeView {
             </label>
           </div>
         </div>
+        ${this.error ? html`<p class="error refusal" role="alert">${this.error}</p>` : nothing}
         <footer>
           ${item && !item.retired
             ? html`<button type="button" @click=${this.retire} ?disabled=${this.busy}>Retire</button>`
@@ -459,6 +496,10 @@ export class WardrobeItemDialog extends WardrobeView {
       button.colour.selected {
         outline: 3px solid var(--primary-color);
         outline-offset: 2px;
+      }
+      .refusal {
+        margin: 0;
+        padding: 8px 24px;
       }
       footer {
         display: flex;

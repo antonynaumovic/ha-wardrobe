@@ -2,8 +2,9 @@
 
 from typing import TYPE_CHECKING
 
-from custom_components.wardrobe.catalogue import Location, WardrobeCatalogue, WardrobeCatalogueError
+from custom_components.wardrobe.catalogue import Location, WardrobeCatalogue
 from custom_components.wardrobe.const import DOMAIN
+from custom_components.wardrobe.data import loaded_data
 from homeassistant.exceptions import ServiceValidationError
 
 if TYPE_CHECKING:
@@ -28,9 +29,9 @@ def _catalogue(hass: HomeAssistant) -> WardrobeCatalogue:
         ServiceValidationError: If Wardrobe is not loaded.
 
     """
-    for entry in hass.config_entries.async_loaded_entries(DOMAIN):
-        return entry.runtime_data.catalogue
-    raise ServiceValidationError(translation_domain=DOMAIN, translation_key="not_loaded")
+    if (data := loaded_data(hass)) is None:
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="not_loaded")
+    return data.catalogue
 
 
 def _location(catalogue: WardrobeCatalogue, name: str) -> Location:
@@ -57,19 +58,8 @@ async def async_handle_move_all(hass: HomeAssistant, call: ServiceCall) -> Servi
     Returns:
         How many Items were Moved.
 
-    Raises:
-        ServiceValidationError: If a Location does not exist or the catalogue refuses the Move.
-
     """
     catalogue = _catalogue(hass)
     source = _location(catalogue, call.data[ATTR_FROM_LOCATION])
     target = _location(catalogue, call.data[ATTR_TO_LOCATION])
-    try:
-        moved = catalogue.move_all(source.id, target.id)
-    except WardrobeCatalogueError as error:
-        raise ServiceValidationError(
-            translation_domain=DOMAIN,
-            translation_key=error.translation_key,
-            translation_placeholders=error.placeholders or None,
-        ) from error
-    return {"moved": moved}
+    return {"moved": catalogue.move_all(source.id, target.id)}

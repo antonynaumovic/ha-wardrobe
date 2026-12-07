@@ -22,16 +22,23 @@ export class WardrobeView extends LitElement {
   catalogue!: Catalogue;
   narrow = false;
 
-  /** Run a change; when it is refused, show why and return undefined. */
-  protected async run<T>(change: () => Promise<T>): Promise<T | undefined> {
+  /** Run a change; when it is refused, report why and return undefined. */
+  protected async run<T>(
+    change: () => Promise<T>,
+    report = (text: string): void => this.showError(text),
+  ): Promise<T | undefined> {
     try {
       return await change();
     } catch (error) {
-      this.dispatchEvent(
-        new CustomEvent(ERROR_EVENT, { detail: errorText(this.hass, error), bubbles: true, composed: true }),
-      );
+      report(errorText(this.hass, error));
+      // Puts a control the user changed back to what the catalogue says.
+      this.requestUpdate();
       return undefined;
     }
+  }
+
+  protected showError(text: string): void {
+    this.dispatchEvent(new CustomEvent(ERROR_EVENT, { detail: text, bubbles: true, composed: true }));
   }
 
   protected entryName(kind: ListKind, id: string | null): string | undefined {

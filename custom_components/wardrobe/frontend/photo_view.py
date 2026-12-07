@@ -7,26 +7,16 @@ accepts in its place.
 """
 
 from http import HTTPStatus
-from typing import TYPE_CHECKING
 
 from aiohttp import web
 
 from custom_components.wardrobe.catalogue import WardrobeCatalogueError
-from custom_components.wardrobe.catalogue.photos import MAX_UPLOAD_BYTES, WardrobePhotos
-from custom_components.wardrobe.const import DOMAIN
+from custom_components.wardrobe.catalogue.photos import MAX_UPLOAD_BYTES
+from custom_components.wardrobe.data import loaded_data
 from homeassistant.components.http import KEY_HASS, HomeAssistantView
-
-if TYPE_CHECKING:
-    from homeassistant.core import HomeAssistant
 
 PHOTOS_URL = "/api/wardrobe/photos"
 CACHE_HEADERS = {"Cache-Control": "private, max-age=31536000, immutable"}
-
-
-def _photos(hass: HomeAssistant) -> WardrobePhotos | None:
-    for entry in hass.config_entries.async_loaded_entries(DOMAIN):
-        return entry.runtime_data.photos
-    return None
 
 
 def photo_path(photo_id: str, *, thumbnail: bool = False) -> str:
@@ -55,24 +45,27 @@ class WardrobePhotoUploadView(HomeAssistantView):
 
         """
         hass = request.app[KEY_HASS]
-        if (photos := _photos(hass)) is None:
+        if (data := loaded_data(hass)) is None:
             return self.json_message("Wardrobe is not loaded", HTTPStatus.SERVICE_UNAVAILABLE)
 
         request._client_max_size = MAX_UPLOAD_BYTES + 1024 * 1024  # noqa: SLF001 - Core's image_upload does the same.
         try:
             if request.content_type == "application/json":
-                body = await request.json()
+                try:
+                    body = await request.json()
+                except ValueError:
+                    return self.json_message("Expected JSON", HTTPStatus.BAD_REQUEST)
                 url = body.get("url") if isinstance(body, dict) else None
                 if not isinstance(url, str):
                     return self.json_message("Expected a url", HTTPStatus.BAD_REQUEST)
-                photo_id = await photos.async_download(url)
+                photo_id = await data.photos.async_download(url)
             else:
                 form = await request.post()
                 upload = form.get("file")
                 if not isinstance(upload, web.FileField):
                     return self.json_message("Expected a file", HTTPStatus.BAD_REQUEST)
-                data = await hass.async_add_executor_job(upload.file.read)
-                photo_id = await photos.async_add(data)
+                picture = await hass.async_add_executor_job(upload.file.read)
+                photo_id = await data.photos.async_add(picture)
         except WardrobeCatalogueError as error:
             return self.json(
                 {"message": str(error), "translation_key": error.translation_key, "placeholders": error.placeholders},
@@ -80,6 +73,10 @@ class WardrobePhotoUploadView(HomeAssistantView):
             )
         except web.HTTPRequestEntityTooLarge:
             return self.json_message("The photo is too large", HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+        # A reload during the upload replaced the catalogue, and writing through the old one would undo what came since.
+        if (data := loaded_data(hass)) is None:
+            return self.json_message("Wardrobe is not loaded", HTTPStatus.SERVICE_UNAVAILABLE)
+        data.catalogue.add_photo(photo_id)
         return self.json({"photo_id": photo_id})
 
 
@@ -98,9 +95,9 @@ class WardrobePhotoView(HomeAssistantView):
 
         """
         hass = request.app[KEY_HASS]
-        if (photos := _photos(hass)) is None:
+        if (data := loaded_data(hass)) is None:
             return web.Response(status=HTTPStatus.SERVICE_UNAVAILABLE)
-        path = photos.path(photo_id, thumbnail=request.query.get("size") == "thumb")
+        path = data.photos.path(photo_id, thumbnail=request.query.get("size") == "thumb")
         if path is None or not await hass.async_add_executor_job(path.is_file):
             return web.Response(status=HTTPStatus.NOT_FOUND)
         return web.FileResponse(path, headers=CACHE_HEADERS)

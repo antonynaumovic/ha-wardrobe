@@ -13,10 +13,10 @@ export interface HassArea {
 
 export interface HomeAssistant {
   connection: {
+    addEventListener(event: "disconnected", listener: () => void): void;
     subscribeMessage<T>(callback: (message: T) => void, message: Record<string, unknown>): Promise<() => Promise<void>>;
   };
   callWS<T>(message: Record<string, unknown>): Promise<T>;
-  callService(domain: string, service: string, data?: Record<string, unknown>): Promise<unknown>;
   fetchWithAuth(path: string, init?: RequestInit): Promise<Response>;
   localize(key: string, values?: Record<string, unknown>): string;
   loadBackendTranslation(category: string, integration?: string): Promise<unknown>;

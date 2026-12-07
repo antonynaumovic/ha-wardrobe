@@ -133,9 +133,9 @@ logger:
 - **A location or list entry cannot be deleted** — items still use it. Move them elsewhere, or merge the list entry
   into another one.
 - **A photo will not load from a web address** — the address must start with `http://` or `https://` and point straight
-  at a picture, not at a web page that shows one.
+  at a picture on the public internet, not at a web page that shows one or at a device in your home network.
 - **Diagnostics** — **Settings** → **Devices & Services** → **Wardrobe** → ⋮ → **Download diagnostics** gives the whole
-  catalogue, with owners removed, for an issue report.
+  catalogue, with owners, names, sizes and areas removed, for an issue report.
 
 <!-- ha-marketplace:exclude-start -->
 
