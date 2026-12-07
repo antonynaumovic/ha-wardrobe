@@ -1,4 +1,4 @@
-"""The editable lists — Types, Subtypes, Patterns, Fits — and the rules for changing them while Items use them."""
+"""The editable lists — Types, Subtypes, Patterns, Fits, Materials, Brands — and the rules for changing them while Items use them."""
 
 from collections.abc import Mapping
 import dataclasses

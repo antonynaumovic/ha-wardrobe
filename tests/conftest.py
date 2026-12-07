@@ -100,6 +100,8 @@ async def init_integration(
             "type_id": _entry_id(catalogue, ListKind.TYPE, "Shirt"),
             "subtype_id": _entry_id(catalogue, ListKind.SUBTYPE, "Oxford"),
             "pattern_id": _entry_id(catalogue, ListKind.PATTERN, "Striped"),
+            "material_id": _entry_id(catalogue, ListKind.MATERIAL, "Cotton"),
+            "brand_id": catalogue.add_list_entry(ListKind.BRAND, "Uniqlo").id,
             "main_colour": "navy",
             "accent_colours": ["white"],
             "size": "M",

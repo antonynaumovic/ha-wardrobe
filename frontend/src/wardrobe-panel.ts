@@ -2,6 +2,7 @@
 
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 
+import { define } from "./define";
 import { WardrobeApi } from "./api";
 import { errorText } from "./format";
 import "./items-view";
@@ -221,4 +222,4 @@ class WardrobePanel extends LitElement {
   ];
 }
 
-customElements.define("wardrobe-panel", WardrobePanel);
+define("wardrobe-panel", WardrobePanel);

@@ -67,6 +67,8 @@ def test_typed_name_wins(
         {"main_colour": "mauve"},
         {"main_colour": "navy", "accent_colours": ["sparkly"]},
         {"main_colour": "navy", "pattern_id": "missing"},
+        {"main_colour": "navy", "material_id": "missing"},
+        {"main_colour": "navy", "brand_id": "missing"},
         {"main_colour": "navy", "colour_name": "navy"},
     ],
 )

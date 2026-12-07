@@ -21,6 +21,8 @@ One for every item that is not retired, named after the item. Its **state** is t
 | `accent_colours` | A list of palette colours                                  |
 | `pattern`        | The pattern, or empty for plain                            |
 | `fit`            | The fit, or empty                                          |
+| `material`       | The material, such as `Cotton`, or empty                   |
+| `brand`          | The brand, or empty                                        |
 | `size`           | The size as typed                                          |
 | `owner`          | The owner's person entity, such as `person.alex`, or empty |
 | `last_moved`     | When the item last moved, as an ISO date and time          |

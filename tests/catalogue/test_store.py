@@ -9,6 +9,7 @@ import pytest
 from pytest_homeassistant.common import async_fire_time_changed
 
 from custom_components.wardrobe.catalogue import WardrobeCatalogue, WardrobeCatalogueStore
+from custom_components.wardrobe.catalogue.models import ListKind
 from custom_components.wardrobe.catalogue.store import STORAGE_KEY
 from homeassistant.core import HomeAssistant
 
@@ -55,3 +56,30 @@ async def test_empty_storage_starts_with_the_defaults(
     assert data["locations"] == []
     assert data["items"] == []
     assert data["lists"]["type"]
+
+
+async def test_lists_missing_from_storage_start_with_their_defaults(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+) -> None:
+    """A catalogue saved before a list existed gains that list's defaults, and keeps the lists it had."""
+    stored_lists = {
+        "type": [{"id": "shirt", "name": "Shirt", "parent_id": None}],
+        "subtype": [],
+        "pattern": [],
+        "fit": [],
+    }
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": STORAGE_KEY,
+        "data": {"locations": [], "items": [], "lists": stored_lists},
+    }
+
+    catalogue = WardrobeCatalogue(WardrobeCatalogueStore(hass))
+    await catalogue.async_load()
+
+    assert [entry.name for entry in catalogue.list_entries(ListKind.TYPE).values()] == ["Shirt"]
+    assert not catalogue.list_entries(ListKind.PATTERN)
+    assert "Cotton" in {entry.name for entry in catalogue.list_entries(ListKind.MATERIAL).values()}
+    assert not catalogue.list_entries(ListKind.BRAND)

@@ -3,6 +3,7 @@
 import { css, html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
 
+import { define } from "./define";
 import type { WardrobeItemDialog } from "./item-dialog";
 import "./item-dialog";
 import { COLOUR_SWATCHES, label } from "./format";
@@ -58,6 +59,8 @@ export class WardrobeItemsView extends WardrobeView {
         this.entryName("subtype", item.subtype_id),
         this.entryName("pattern", item.pattern_id),
         this.entryName("fit", item.fit_id),
+        this.entryName("material", item.material_id),
+        this.entryName("brand", item.brand_id),
         this.locationName(item.location_id),
         this.personName(item.owner),
       ]
@@ -86,7 +89,7 @@ export class WardrobeItemsView extends WardrobeView {
 
   private renderCard(item: Item) {
     const kind = this.entryName("subtype", item.subtype_id) ?? this.entryName("type", item.type_id);
-    const details = [kind, item.size, this.personName(item.owner)].filter(Boolean).join(" · ");
+    const details = [kind, this.entryName("brand", item.brand_id), item.size, this.personName(item.owner)].filter(Boolean).join(" · ");
     return html`<article class="card item ${item.retired ? "retired" : ""}">
       <button class="open" @click=${() => this.dialog.open(item)} aria-label="Edit ${item.display_name}">
         <wardrobe-photo .api=${this.api} .photoId=${item.photo} .colour=${item.main_colour}></wardrobe-photo>
@@ -244,4 +247,4 @@ export class WardrobeItemsView extends WardrobeView {
   ];
 }
 
-customElements.define("wardrobe-items-view", WardrobeItemsView);
+define("wardrobe-items-view", WardrobeItemsView);

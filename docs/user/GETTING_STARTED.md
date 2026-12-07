@@ -56,7 +56,7 @@ On the **Items** tab, select **Add item**. Only a **type** and a **main colour**
 - **Name** — leave it empty and one is made from the colour, pattern and type, such as "Navy striped Oxford".
 - **Type** and **Subtype** — Shirt › Oxford, Trousers › Jeans. Each subtype belongs to one type.
 - **Main colour** and **Accent colours** — from a fixed palette of 22 colours.
-- **Pattern**, **Fit**, **Size** and **Owner** — all optional. The owner is one of the people set up in Home Assistant.
+- **Pattern**, **Fit**, **Material**, **Brand**, **Size** and **Owner** — all optional. The owner is one of the people set up in Home Assistant.
 - **Photo** — select **Add photo** to upload one (on a phone this can open the camera), paste a picture into the
   dialog, or type a web address and select **Fetch**.
 - **Location** — where it is now.
@@ -67,7 +67,8 @@ On the **Items** tab, select **Add item**. Only a **type** and a **main colour**
 - **Retire** an item you no longer wear: it leaves its location and its entity, but keeps its details and photo. Find
   it again by choosing **Retired** in the location filter, and bring it back by picking a location and saving.
 - **Delete** only an item added by mistake: it cannot be undone.
-- On the **Lists** tab, add, rename or merge types, subtypes, patterns and fits. An entry that items use cannot be
+- On the **Lists** tab, add, rename or merge types, subtypes, patterns, fits,
+  materials and brands. An entry that items use cannot be
   deleted; merge it into another one instead, which changes every item that used it.
 
 ## What Gets Created
