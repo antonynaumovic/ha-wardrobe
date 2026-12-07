@@ -12,6 +12,9 @@ import "./wardrobe-photo";
 
 type Draft = Required<ItemFields> & { location_id: string };
 
+// Google Images: the image search most likely to find a brand's own product photos.
+const IMAGE_SEARCH_URL = "https://www.google.com/search?udm=2";
+
 const EMPTY: Draft = {
   name: null,
   type_id: "",
@@ -170,6 +173,13 @@ export class WardrobeItemDialog extends WardrobeView {
     if (file) {
       event.preventDefault();
       void this.addPhoto(() => this.api.uploadPhoto(file));
+      return;
+    }
+    const text = event.clipboardData?.getData("text/plain").trim() ?? "";
+    const target = event.composedPath()[0];
+    if (/^https?:\/\/\S+$/.test(text) && !(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) {
+      event.preventDefault();
+      void this.addPhoto(() => this.api.downloadPhoto(text));
     }
   }
 
@@ -249,6 +259,30 @@ export class WardrobeItemDialog extends WardrobeView {
     </select>`;
   }
 
+  /** What to search for to find this Item's product photo, such as "Uniqlo navy striped cotton Oxford shirt". */
+  private get searchQuery(): string {
+    const draft = this.draft;
+    const lower = (text: string | undefined) => text?.toLocaleLowerCase();
+    const type = this.entryName("type", draft.type_id);
+    const subtype = this.entryName("subtype", draft.subtype_id);
+    return [
+      this.entryName("brand", draft.brand_id),
+      draft.main_colour ? label(draft.main_colour).toLocaleLowerCase() : undefined,
+      lower(this.entryName("pattern", draft.pattern_id)),
+      lower(this.entryName("material", draft.material_id)),
+      subtype,
+      subtype ? lower(type) : type,
+    ]
+      .filter(Boolean)
+      .join(" ");
+  }
+
+  private searchTheWeb(): void {
+    const url = new URL(IMAGE_SEARCH_URL);
+    url.searchParams.set("q", this.searchQuery);
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
+
   private renderPhoto() {
     const draft = this.draft;
     return html`<section class="photo">
@@ -273,7 +307,17 @@ export class WardrobeItemDialog extends WardrobeView {
             Fetch
           </button>
         </div>
-        <span class="muted hint">${this.photoBusy ? "Adding photo…" : "You can also paste a picture here."}</span>
+        <button
+          type="button"
+          ?disabled=${!draft.type_id}
+          title=${draft.type_id ? `Search for “${this.searchQuery}”` : "Choose a type first"}
+          @click=${this.searchTheWeb}
+        >
+          Search the web
+        </button>
+        <span class="muted hint"
+          >${this.photoBusy ? "Adding photo…" : "You can also paste a picture, or its web address, here."}</span
+        >
         ${draft.photo
           ? html`<button type="button" class="link" @click=${() => this.set("photo", null)}>Remove photo</button>`
           : nothing}
