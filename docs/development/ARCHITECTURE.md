@@ -155,6 +155,6 @@ The panel's script address carries a hash of the bundle, which changes when the 
 
 ## Dependencies
 
-- `Pillow` (pinned to Home Assistant's own version) — shrinking Photos
+- `Pillow` (ships with Home Assistant, so the manifest must not list it) — shrinking Photos
 - Home Assistant's `http`, `websocket_api` and `panel_custom` components
 - Panel build: `lit`, `typescript`, `esbuild` (see `frontend/package.json`)
