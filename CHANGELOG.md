@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/antonynaumovic/ha-wardrobe/compare/v0.1.1...v0.1.2) (2026-12-07)
+
+
+### 🐛 Fixed
+
+* manifest key order ([3060f4f](https://github.com/antonynaumovic/ha-wardrobe/commit/3060f4f5df44df7636cb048a53297779e2e8065c))
+
 ## [0.1.1](https://github.com/antonynaumovic/ha-wardrobe/compare/v0.1.0...v0.1.1) (2026-12-07)
 
 
