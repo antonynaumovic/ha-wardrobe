@@ -16,7 +16,7 @@
   "issue_tracker": "https://github.com/antonynaumovic/ha-wardrobe/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "categories": [
     "health_wellbeing"
   ]
