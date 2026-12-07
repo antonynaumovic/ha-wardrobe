@@ -1,0 +1,10 @@
+{
+  "identity": {
+    "domain": "wardrobe",
+    "title": "Wardrobe",
+    "prefix": "Wardrobe",
+    "owner": "antonynaumovic",
+    "repository": "ha-wardrobe",
+    "author": "Antony Naumovic"
+  }
+}

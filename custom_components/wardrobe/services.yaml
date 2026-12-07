@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=../../schemas/yaml/services_schema.yaml
+# The names and descriptions here are only the fallback shown when a translation is
+# missing; users see services.<action>.* from translations/en.json.
+
+move_item:
+  name: Move item
+  description: Move one or more clothing items to another location.
+  target:
+    entity:
+      integration: wardrobe
+      domain: select
+  fields:
+    location:
+      name: Location
+      description: The name of the location to move the items to.
+      required: true
+      example: Laundry
+      selector:
+        text:
+
+move_all:
+  name: Move everything
+  description: Move every clothing item in one location to another.
+  fields:
+    from_location:
+      name: From location
+      description: The name of the location to empty.
+      required: true
+      example: Laundry
+      selector:
+        text:
+    to_location:
+      name: To location
+      description: The name of the location the items go to.
+      required: true
+      example: Bedroom wardrobe
+      selector:
+        text:

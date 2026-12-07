@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.ha_integration_domain.const import DOMAIN
+from custom_components.wardrobe.const import DOMAIN
 from homeassistant.const import (
     ATTR_ASSUMED_STATE,
     ATTR_ATTRIBUTION,
@@ -37,6 +37,10 @@ GENERIC_ATTRIBUTES = frozenset(
         ATTR_UNIT_OF_MEASUREMENT,
     }
 )
+
+
+# Options that are names the user chose, such as an Item select's Location names, have nothing to translate.
+USER_NAMED_OPTIONS = frozenset({("select", "item")})
 
 
 def _load(path: Path) -> dict[str, Any]:
@@ -69,7 +73,8 @@ async def test_every_option_has_a_state_translation(
     missing = [
         f"entity.{entry.domain}.{entry.translation_key}.state.{option}"
         for entry in er.async_entries_for_config_entry(entity_registry, init_integration.entry_id)
-        if (state := hass.states.get(entry.entity_id)) is not None
+        if (entry.domain, entry.translation_key) not in USER_NAMED_OPTIONS
+        and (state := hass.states.get(entry.entity_id)) is not None
         for option in state.attributes.get("options") or []
         if option not in _translation(entity_translations, entry).get("state", {})
     ]

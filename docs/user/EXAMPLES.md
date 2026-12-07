@@ -1,159 +1,99 @@
 # Examples
 
-This page provides ready-to-use examples for automations, dashboards, and blueprints
-with the Integration Blueprint custom integration.
-
-Replace entity IDs like `sensor.device_name_*` with your actual entity IDs after
-setting up the integration.
+Ways to use the wardrobe outside its own page. Replace the location and entity names with your own.
 
 ## Automations
 
-### Notify when a sensor exceeds a threshold
+### Remind me when the laundry basket is full
 
 ```yaml
-automation:
-  - alias: "Alert when sensor is high"
-    trigger:
-      - trigger: numeric_state
-        entity_id: sensor.device_name_air_quality
-        above: 100
-    action:
-      - action: notify.notify
-        data:
-          title: "Air quality alert"
-          message: "Sensor value exceeded 100!"
-```
-
-### Turn on a switch when connectivity is lost
-
-```yaml
-automation:
-  - alias: "React to connectivity loss"
-    trigger:
-      - trigger: state
-        entity_id: binary_sensor.device_name_connectivity
-        to: "off"
-        for:
-          minutes: 5
-    action:
-      - action: switch.turn_off
-        target:
-          entity_id: switch.device_name_switch
-```
-
-### Call a service action on schedule
-
-```yaml
-automation:
-  - alias: "Refresh the data every morning"
-    trigger:
-      - trigger: time
-        at: "03:00:00"
-    action:
-      - action: ha_integration_domain.refresh_data
-        data:
-          config_entry_id: 01JG3T2Q6Z9K4V8P0N5R7X2M1A
-```
-
-### Use a blueprint for threshold alerts
-
-Save this as a blueprint file and import it in Home Assistant:
-
-```yaml
-blueprint:
-  name: Integration Blueprint — Threshold Alert
-  description: Send a notification when a sensor exceeds a configurable threshold.
-  domain: automation
-  input:
-    sensor_entity:
-      name: Sensor
-      selector:
-        entity:
-          domain: sensor
-          integration: ha_integration_domain
-    threshold:
-      name: Threshold value
-      selector:
-        number:
-          min: 0
-          max: 1000
-    notify_target:
-      name: Notification service
-      default: notify.notify
-      selector:
-        text:
-
-trigger:
+alias: Laundry reminder
+triggers:
   - trigger: numeric_state
-    entity_id: !input sensor_entity
-    above: !input threshold
-
-action:
-  - action: !input notify_target
+    entity_id: sensor.wardrobe_laundry
+    above: 14
+actions:
+  - action: notify.notify
     data:
-      message: >-
-        {{ state_attr(trigger.entity_id, 'friendly_name') }}
-        exceeded {{ threshold }} (current value: {{ trigger.to_state.state }}).
+      message: "{{ states('sensor.wardrobe_laundry') }} items are waiting in the laundry."
+```
+
+### Put everything away after washing day
+
+A button on a dashboard, or a script, that empties the laundry into the wardrobe:
+
+```yaml
+alias: Laundry put away
+sequence:
+  - action: wardrobe.move_all
+    data:
+      from_location: Laundry
+      to_location: Bedroom wardrobe
+    response_variable: result
+  - action: notify.notify
+    data:
+      message: "Put away {{ result.moved }} items."
+```
+
+### Pack for a trip
+
+Move a few chosen items to an "away" location in one go:
+
+```yaml
+action: wardrobe.move_item
+target:
+  entity_id:
+    - select.wardrobe_navy_striped_oxford
+    - select.wardrobe_black_jeans
+    - select.wardrobe_brown_boots
+data:
+  location: Suitcase
+```
+
+## Templates
+
+### Everything in one location
+
+```jinja
+{{ integration_entities('wardrobe')
+   | select('match', 'select\.')
+   | select('is_state', 'Laundry')
+   | map('state_attr', 'friendly_name') | list }}
+```
+
+### Everything one person owns
+
+```jinja
+{{ integration_entities('wardrobe')
+   | select('match', 'select\.')
+   | select('is_state_attr', 'owner', 'person.alex')
+   | map('state_attr', 'friendly_name') | list }}
 ```
 
 ## Dashboard Cards
 
-### Sensor value card
-
-```yaml
-type: sensor
-entity: sensor.device_name_air_quality
-name: Air Quality
-graph: line
-```
-
-### Device summary — entities card
+### How full is each location
 
 ```yaml
 type: entities
-title: My Device
+title: Wardrobe
 entities:
-  - entity: sensor.device_name_air_quality
-    name: Air Quality
-  - entity: binary_sensor.device_name_connectivity
-    name: Connected
-  - entity: binary_sensor.device_name_filter
-    name: Filter Status
-  - entity: switch.device_name_switch
-    name: Power
-  - entity: select.device_name_fan_speed
-    name: Fan Speed
-  - entity: number.device_name_threshold
-    name: Threshold
+  - sensor.wardrobe_bedroom_wardrobe
+  - sensor.wardrobe_chest_of_drawers
+  - sensor.wardrobe_laundry
 ```
 
-### Status badge — multiple entities
+### One item, with its photo and a location picker
 
 ```yaml
-type: glance
-title: Device Status
-entities:
-  - entity: binary_sensor.device_name_connectivity
-    name: Online
-  - entity: sensor.device_name_air_quality
-    name: Air Quality
-  - entity: binary_sensor.device_name_filter
-    name: Filter
-show_state: true
-```
-
-### History graph
-
-```yaml
-type: history-graph
-title: Air Quality (last 24 h)
-entities:
-  - entity: sensor.device_name_air_quality
-hours_to_show: 24
+type: tile
+entity: select.wardrobe_navy_striped_oxford
+show_entity_picture: true
+features:
+  - type: select-options
 ```
 
 ## Related Documentation
 
-- [Configuration Reference](./CONFIGURATION.md) - All configuration options
-- [Getting Started](./GETTING_STARTED.md) - Installation and initial setup
-- [GitHub Issues](https://github.com/jpawlowski/ha-integration-blueprint/issues) - Report problems
+- [Getting Started](GETTING_STARTED.md)
+- [Configuration Reference](CONFIGURATION.md)

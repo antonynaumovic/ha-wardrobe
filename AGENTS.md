@@ -10,28 +10,13 @@ does not; this project's identity, layering, workflow policy and traps do.
 
 ## Which repository is this?
 
-`initialize.sh` is present, so **this repository has not been initialised yet** — the domain, class prefix and
-directory names below are still the template's placeholders. The script replaces them across the whole repository and
-then deletes itself, and template sync never restores it. **Its absence, not any wording here, is what marks an
-initialised integration.**
+**This is an initialised Home Assistant integration repository.** It was created from the
+[ha-integration-blueprint](https://github.com/jpawlowski/ha-integration-blueprint) template and personalised by
+`initialize.sh`, which has already run and removed itself. It is not a blueprint — the integration is the product, and
+guidance about maintaining the template does not apply here.
 
-Two kinds of repository are in this state, and they are byte-identical — nothing in the working tree tells them apart:
-
-- **The upstream template.** The placeholders are permanent here, and the example integration is itself the thing
-  being maintained. Every change ships to every downstream repository through the weekly template-sync pull request,
-  so skills and instruction files must use the `<domain>` and `{ClassPrefix}` placeholders rather than the concrete
-  identifiers, and [`blueprint-skill-maintenance`](.agents/skills/blueprint-skill-maintenance/SKILL.md) governs the
-  shipped skill set. `docs/user/` and `README.template.md` are skeletons a downstream repository fills in: keep their
-  placeholder fields and sections even where the example integration has nothing that matches. The repositories
-  under `.local/workspace/` are its neighbours, each with its own `AGENTS.md` that governs work there; in
-  ha-custom-integration-skills, pull requests target `develop`, not `main`.
-- **A fresh copy** made with GitHub's "Use this template" button, which still has to be initialised. **Do not write
-  integration code first** — `initialize.sh` would overwrite it. Run `./initialize.sh`, then
-  [`blueprint-scaffold`](.agents/skills/blueprint-scaffold/SKILL.md); when existing integration code is being migrated
-  in, [`blueprint-import`](.agents/skills/blueprint-import/SKILL.md) covers the order instead.
-
-When the request does not make clear which of the two this is, ask. **Do not infer it from the git remote** — a
-contributor's fork of the template is not a copy awaiting initialisation.
+Template sync still delivers upstream improvements to shared files; `.templatesyncignore` lists what it must never
+touch. See [`blueprint-tooling`](.agents/skills/blueprint-tooling/SKILL.md).
 
 <!-- repo-role:end -->
 
@@ -39,14 +24,14 @@ contributor's fork of the template is not a copy awaiting initialisation.
 
 **Identity — use these everywhere, never a variant:**
 
-- **Domain:** `ha_integration_domain`
-- **Title:** Integration Blueprint
-- **Class prefix:** `IntegrationBlueprint`
-- **Repository:** jpawlowski/ha-integration-blueprint
+- **Domain:** `wardrobe`
+- **Title:** Wardrobe
+- **Class prefix:** `Wardrobe`
+- **Repository:** antonynaumovic/ha-wardrobe
 
 **Key directories:**
 
-- `custom_components/ha_integration_domain/` — integration code
+- `custom_components/wardrobe/` — integration code
 - `config/` — Home Assistant configuration for local testing
 - `tests/` — mirrors the integration structure
 - `script/` — development and validation scripts
@@ -73,7 +58,8 @@ agent that implements it. If yours does not, read the `SKILL.md` before starting
 
 | Working on                                             | Procedure                                                                                                                                                                 | Style rules (`.agents/instructions/`)                                                                |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| an entity platform or an individual entity             | `haci-entity-platform` (plugin `haci-build`)                                                                                                                              | `blueprint.entities`, `haci.entities`                                                                |
+| an entity platform or an individual entity             | `haci-entity-platform` (plugin `haci-build`)                                                                                                                              | `blueprint.entities`, `haci.entities`, `wardrobe.entities`                                           |
+| the sidebar panel: `frontend/`, websocket commands     | —                                                                                                                                                                         | `wardrobe.frontend`                                                                                  |
 | a service action                                       | `haci-service-action` (plugin `haci-build`)                                                                                                                               | `blueprint.service_actions`, `blueprint.services_yaml`, `haci.service-actions`, `haci.services-yaml` |
 | config flow, options, reauth, reconfigure, discovery   | `haci-config-flow` (plugin `haci-build`)                                                                                                                                  | `blueprint.config_flow`, `haci.config-flow`                                                          |
 | the coordinator, the API client, runtime debugging     | `haci-coordinator-debug` (plugin `haci-build`)                                                                                                                            | `blueprint.coordinator`, `haci.coordinator`                                                          |
@@ -96,9 +82,8 @@ agent that implements it. If yours does not, read the `SKILL.md` before starting
 | any Python, YAML, JSON or Markdown file                | —                                                                                                                                                                         | `blueprint.python`, `.yaml`, `.json`, `.markdown`                                                    |
 | commenting any file, in any syntax                     | —                                                                                                                                                                         | `blueprint.comments`                                                                                 |
 
-Two one-time skills exist for a fresh repository and remove themselves as their final step:
-[`blueprint-scaffold`](.agents/skills/blueprint-scaffold/SKILL.md) (turn the template into an integration for one real
-device) and [`blueprint-import`](.agents/skills/blueprint-import/SKILL.md) (migrate an existing integration in).
+One one-time skill is still here from the fresh repository and removes itself as its final step:
+[`blueprint-import`](.agents/skills/blueprint-import/SKILL.md) (migrate an existing integration in).
 
 Skills are validated by `script/skills-check` (part of `script/lint-check`, so CI enforces it).
 
@@ -192,6 +177,10 @@ Full "do not use → use instead" table: `haci-modern-apis` (`references/device-
 **Package organization — do not create packages outside this list:**
 
 - `api/` — API client and exceptions (absent when the integration fetches nothing)
+- `catalogue/` — this integration's source layer in place of `api/`: Items, Locations, the editable lists, their
+  rules, persistence and Photos
+- `frontend/` — the sidebar panel: its registration, the websocket commands and Photo view it talks to, and the
+  built panel script (source in the repository root's `frontend/`)
 - `coordinator/` — data update coordinator
 - `config_flow_handler/` — config flow, options, `validators/`, `schemas/`
 - `entity/` — base entity classes

@@ -1,236 +1,119 @@
 # Configuration Reference
 
-This document describes all configuration options and settings available in the Integration Blueprint custom integration.
+Wardrobe has no settings to configure: setup is a single confirmation, and everything else happens on the
+**Wardrobe** page in the sidebar. This page describes what the integration creates and how to use it from dashboards
+and automations.
 
-## Integration Configuration
+## Entities
 
-### Initial Setup Options
+All entities belong to the **Wardrobe** device.
 
-These options are configured during initial setup via the Home Assistant UI.
+### Item — `select`
 
-#### Connection Settings
+One for every item that is not retired, named after the item. Its **state** is the name of the item's location, and its
+**options** are every location's name, so selecting an option moves the item. Its **picture** is the item's photo.
 
-| Option      | Type    | Required | Default | Description                                  |
-| ----------- | ------- | -------- | ------- | -------------------------------------------- |
-| **Host**    | string  | Yes      | -       | Hostname or IP address of the device/service |
-| **Port**    | integer | No       | 8080    | Connection port                              |
-| **API Key** | string  | Yes\*    | -       | Authentication key or token                  |
-| **Use SSL** | boolean | No       | false   | Enable HTTPS connection                      |
+| Attribute        | Meaning                                                    |
+| ---------------- | ---------------------------------------------------------- |
+| `type`           | The type, such as `Shirt`                                  |
+| `subtype`        | The subtype, such as `Oxford`, or empty                    |
+| `main_colour`    | One of the palette colours, such as `navy` or `light_blue` |
+| `accent_colours` | A list of palette colours                                  |
+| `pattern`        | The pattern, or empty for plain                            |
+| `fit`            | The fit, or empty                                          |
+| `size`           | The size as typed                                          |
+| `owner`          | The owner's person entity, such as `person.alex`, or empty |
+| `last_moved`     | When the item last moved, as an ISO date and time          |
 
-\*Required if the device/service requires authentication.
+Renaming an item renames its entity's display name; the entity ID stays the same. Retiring an item removes its
+entity; bringing it back creates it again with the same unique ID. Home Assistant then restores the old entity ID,
+unless something else has taken it, along with the history recorded under it and anything you changed in the entity's
+own settings, such as its name, icon or area.
 
-#### Update Settings
+Moving an item never changes the entity's area.
 
-| Option   | Type   | Required | Default  | Description                                |
-| -------- | ------ | -------- | -------- | ------------------------------------------ |
-| **Name** | string | No       | "Device" | Friendly name for the integration instance |
+### Location count — `sensor`
 
-### Options Flow (Reconfiguration)
+One for every location, named after it, counting the items in it. Its attribute `kind` is the location's kind
+(`wardrobe`, `drawer`, `shelf`, `laundry`, `away` or `other`).
 
-After initial setup, you can modify settings:
+## Actions
 
-1. Go to **Settings** → **Devices & Services**
-2. Find "Integration Blueprint"
-3. Click **Configure**
-4. Modify settings
-5. Click **Submit**
+### `wardrobe.move_item`
 
-**Available options:**
+Moves the targeted items to a location, given by its name.
 
-- Filter replacement threshold: the remaining filter life, in percent, below which the filter replacement warning turns on
-- Name/identifier
-- Connection timeout
-- Additional features (device-specific)
-
-## Entity Configuration
-
-### Entity Customization
-
-Customize entities via the UI or `configuration.yaml`:
-
-#### Via Home Assistant UI
-
-1. Go to **Settings** → **Devices & Services** → **Entities**
-2. Find and click the entity
-3. Click the settings icon
-4. Modify:
-   - Entity ID
-   - Name
-   - Icon
-   - Device class (for applicable entities)
-   - Area assignment
-
-#### Via configuration.yaml
+| Field      | Required | Description              |
+| ---------- | -------- | ------------------------ |
+| `location` | yes      | The name of the location |
 
 ```yaml
-homeassistant:
-  customize:
-    sensor.device_name_sensor:
-      friendly_name: "Custom Sensor Name"
-      icon: mdi:custom-icon
-      unit_of_measurement: "units"
-```
-
-### Disabling Entities
-
-If you don't need certain entities:
-
-1. Go to **Settings** → **Devices & Services** → **Entities**
-2. Find the entity
-3. Click it, then click **Settings** icon
-4. Toggle **Enable entity** off
-
-Disabled entities won't update or consume resources.
-
-## Services
-
-The integration provides the following services:
-
-### `ha_integration_domain.refresh_data`
-
-Fetch the current device state immediately instead of waiting for the next poll.
-
-**Service data:**
-
-| Parameter         | Type   | Required | Description                        |
-| ----------------- | ------ | -------- | ---------------------------------- |
-| `config_entry_id` | string | Yes      | The configuration entry to refresh |
-
-The action returns `refreshed_at`, `success` and `value_count`, so an automation can react to
-whether the refresh actually produced data.
-
-**Example:**
-
-```yaml
-action: ha_integration_domain.refresh_data
+action: wardrobe.move_item
+target:
+  entity_id:
+    - select.wardrobe_navy_striped_oxford
+    - select.wardrobe_black_jeans
 data:
-  config_entry_id: 01JG3T2Q6Z9K4V8P0N5R7X2M1A
+  location: Laundry
 ```
 
-### Using Services in Automations
+Selecting an option on the item's `select` (`select.select_option`) does the same for one item.
+
+### `wardrobe.move_all`
+
+Moves everything in one location to another, and returns how many items moved (`moved`).
+
+| Field           | Required | Description                       |
+| --------------- | -------- | --------------------------------- |
+| `from_location` | yes      | The name of the location to empty |
+| `to_location`   | yes      | The name of the location to fill  |
 
 ```yaml
-automation:
-  - alias: "Refresh at sunset"
-    trigger:
-      - trigger: sun
-        event: sunset
-    action:
-      - action: ha_integration_domain.refresh_data
-        data:
-          config_entry_id: 01JG3T2Q6Z9K4V8P0N5R7X2M1A
+action: wardrobe.move_all
+data:
+  from_location: Laundry
+  to_location: Bedroom wardrobe
+response_variable: result
 ```
 
-## Advanced Configuration
+Both actions refuse a location name that does not exist, and a retired item cannot be moved.
 
-### Multiple Instances
+## Photos
 
-You can add multiple instances of this integration for different devices:
+Photos are shrunk to at most 1600 pixels on their longer side, with a 400-pixel thumbnail, and stored as JPEG files in
+`wardrobe/photos/` inside your Home Assistant configuration folder. They are only served to logged-in users; the
+entity picture uses a signed address that stays valid for 30 days and is renewed automatically.
 
-1. Go to **Settings** → **Devices & Services**
-2. Click **+ Add Integration**
-3. Search for "Integration Blueprint"
-4. Configure with different connection details
+An upload may be up to 15 MB. A web address must be on the public internet and reachable over IPv4: Home Assistant refuses to fetch a photo
+from your home network, so that no user can make it call your devices. A photo no item uses any more is deleted about
+a day later.
 
-Each instance creates separate entities with unique entity IDs.
+## Backups
 
-### Network Configuration
-
-If the device is on a different network or behind a firewall:
-
-- Ensure ports are open (default: 8080)
-- Configure port forwarding if needed
-- Consider VPN for remote access
-- Some devices may require static IP addresses
-
-### Polling Behavior
-
-The integration polls the device at a fixed interval chosen to suit it; the interval is not configurable. To fetch
-the current state sooner, call the `refresh_data` action, or use Home Assistant's
-[polling options](https://www.home-assistant.io/common-tasks/general/#defining-a-custom-polling-interval) to disable
-polling and drive updates from an automation.
+The catalogue is stored in Home Assistant's own storage (`.storage/wardrobe.catalogue`) and the photos in the
+configuration folder, so a normal Home Assistant backup includes both.
 
 ## Diagnostic Data
 
-The integration provides diagnostic data for troubleshooting:
+**Settings** → **Devices & Services** → **Wardrobe** → ⋮ → **Download diagnostics** downloads the whole catalogue —
+locations, items and lists — with owners, names, sizes and areas removed. Attach it to an issue report.
 
-1. Go to **Settings** → **Devices & Services**
-2. Find "Integration Blueprint"
-3. Click on the device
-4. Click **Download Diagnostics**
+## Troubleshooting
 
-Diagnostic data includes:
+### The Wardrobe page is missing from the sidebar
 
-- Connection status
-- Last update timestamp
-- API response data
-- Entity states
-- Error history
+The page is only there while the integration is loaded. Check **Settings** → **Devices & Services** → **Wardrobe**; if
+it failed to load, the reason is shown there and in the log.
 
-**Privacy note:** Diagnostic data may contain sensitive information. Review before sharing.
-
-## Blueprints
-
-The integration works with Home Assistant Blueprints for reusable automations:
-
-### Example Blueprint
+### Enable debug logging
 
 ```yaml
-blueprint:
-  name: Integration Blueprint Alert
-  description: Send notification when sensor exceeds threshold
-  domain: automation
-  input:
-    sensor_entity:
-      name: Sensor
-      selector:
-        entity:
-          domain: sensor
-          integration: ha_integration_domain
-    threshold:
-      name: Threshold
-      selector:
-        number:
-          min: 0
-          max: 100
-
-trigger:
-  - trigger: numeric_state
-    entity_id: !input sensor_entity
-    above: !input threshold
-
-action:
-  - action: notify.notify
-    data:
-      message: "Sensor exceeded threshold!"
+logger:
+  logs:
+    custom_components.wardrobe: debug
 ```
-
-## Configuration Examples
-
-See [EXAMPLES.md](./EXAMPLES.md) for complete automation and dashboard examples.
-
-## Troubleshooting Configuration
-
-### Config Entry Fails to Load
-
-If the integration fails to load after configuration:
-
-1. Check Home Assistant logs for errors
-2. Verify connection details are correct
-3. Test connectivity from Home Assistant to the device
-4. Try removing and re-adding the integration
-
-### Options Don't Save
-
-If configuration changes aren't persisted:
-
-1. Check for validation errors in the UI
-2. Ensure values are within allowed ranges
-3. Review logs for detailed error messages
-4. Try restarting Home Assistant
 
 ## Related Documentation
 
-- [Getting Started](./GETTING_STARTED.md) - Installation and initial setup
-- [Examples](./EXAMPLES.md) - Automation and dashboard examples
-- [GitHub Issues](https://github.com/jpawlowski/ha-integration-blueprint/issues) - Report problems
+- [Getting Started](GETTING_STARTED.md)
+- [Examples](EXAMPLES.md)
