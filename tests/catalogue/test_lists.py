@@ -168,3 +168,10 @@ def test_merge_brand(
 
     assert catalogue.items[item.id].brand_id == right.id
     assert misspelt.id not in catalogue.list_entries(ListKind.BRAND)
+
+
+def test_default_names_are_unique(catalogue: WardrobeCatalogue) -> None:
+    """No list starts with two entries of the same name, Subtypes counted per Type."""
+    for kind in ListKind:
+        names = [(entry.parent_id, entry.name.casefold()) for entry in catalogue.list_entries(kind).values()]
+        assert len(names) == len(set(names)), kind

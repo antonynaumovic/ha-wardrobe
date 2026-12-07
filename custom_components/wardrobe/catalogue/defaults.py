@@ -1,4 +1,9 @@
-"""The editable lists a new catalogue starts with. The user changes them freely afterwards."""
+"""
+The editable lists a new catalogue starts with. The user changes them freely afterwards.
+
+The entries draw on the Fashionpedia ontology (https://fashionpedia.github.io/home/), kept to everyday clothes and
+named in British English.
+"""
 
 from collections.abc import Iterable
 
@@ -7,38 +12,86 @@ from homeassistant.util.ulid import ulid_now
 from .models import ListEntry, ListKind
 
 DEFAULT_TYPES: dict[str, tuple[str, ...]] = {
+    "Bag": (),
     "Belt": (),
-    "Coat": ("Overcoat", "Parka", "Trench coat"),
-    "Dress": (),
+    "Coat": ("Duffle coat", "Overcoat", "Parka", "Pea coat", "Puffer coat", "Raincoat", "Trench coat"),
+    "Dress": ("Shirt dress", "Slip dress", "Sundress", "Wrap dress"),
     "Gloves": (),
     "Hat": ("Beanie", "Cap"),
-    "Jacket": ("Blazer", "Bomber", "Denim jacket"),
+    "Jacket": (
+        "Biker jacket",
+        "Blazer",
+        "Bomber",
+        "Denim jacket",
+        "Puffer jacket",
+        "Track jacket",
+        "Windbreaker",
+    ),
     "Jumper": ("Cardigan", "Hoodie", "Sweatshirt"),
+    "Jumpsuit": (),
     "Scarf": (),
-    "Shirt": ("Flannel", "Oxford", "Polo"),
+    "Shirt": ("Blouse", "Flannel", "Oxford", "Polo"),
     "Shoes": ("Boots", "Loafers", "Sandals", "Trainers"),
-    "Skirt": (),
+    "Shorts": ("Bermuda", "Cargo shorts", "Swim shorts"),
+    "Skirt": ("Skater skirt", "Wrap skirt"),
     "Socks": (),
-    "T-shirt": ("Long-sleeve", "Vest"),
-    "Trousers": ("Chinos", "Jeans", "Joggers", "Shorts"),
+    "T-shirt": ("Henley", "Long-sleeve", "Vest"),
+    "Tie": (),
+    "Tights": (),
+    "Top": ("Camisole", "Crop top", "Tank top", "Tunic"),
+    "Trousers": ("Cargo trousers", "Chinos", "Jeans", "Joggers", "Leggings"),
     "Underwear": (),
+    "Waistcoat": (),
 }
 
-DEFAULT_PATTERNS: tuple[str, ...] = ("Camouflage", "Checked", "Floral", "Graphic", "Polka dot", "Striped")
+DEFAULT_PATTERNS: tuple[str, ...] = (
+    "Abstract",
+    "Animal print",
+    "Argyle",
+    "Camouflage",
+    "Checked",
+    "Fair Isle",
+    "Floral",
+    "Geometric",
+    "Graphic",
+    "Herringbone",
+    "Houndstooth",
+    "Paisley",
+    "Polka dot",
+    "Striped",
+)
 
-DEFAULT_FITS: tuple[str, ...] = ("Oversized", "Regular", "Relaxed", "Skinny", "Slim")
+DEFAULT_FITS: tuple[str, ...] = (
+    "Bootcut",
+    "Flared",
+    "Oversized",
+    "Regular",
+    "Relaxed",
+    "Skinny",
+    "Slim",
+    "Straight",
+    "Tapered",
+    "Wide leg",
+)
 
 DEFAULT_MATERIALS: tuple[str, ...] = (
+    "Canvas",
     "Cashmere",
+    "Corduroy",
     "Cotton",
     "Denim",
     "Fleece",
+    "Jersey",
     "Leather",
     "Linen",
     "Nylon",
     "Polyester",
+    "Rubber",
+    "Satin",
     "Silk",
     "Suede",
+    "Tweed",
+    "Velvet",
     "Viscose",
     "Wool",
 )
